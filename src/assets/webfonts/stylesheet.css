@@ -1,0 +1,57 @@
+@font-face {
+    font-family: 'Inter-Thin';
+    src: url('Inter-Thin.woff2') format('woff2'),
+         url('Inter-Thin.woff') format('woff');
+    font-weight: normal;
+    font-style: normal;
+}
+@font-face {
+    font-family: 'Inter-Light';
+    src: url('Inter-Light.woff2') format('woff2'),
+         url('Inter-Light.woff') format('woff');
+    font-weight: normal;
+    font-style: normal;
+}
+@font-face {
+    font-family: 'Inter-Regular';
+    src: url('Inter-Regular.woff2') format('woff2'),
+         url('Inter-Regular.woff') format('woff');
+    font-weight: normal;
+    font-style: normal;
+}
+@font-face {
+    font-family: 'Inter-Medium';
+    src: url('Inter-Medium.woff2') format('woff2'),
+         url('Inter-Medium.woff') format('woff');
+    font-weight: normal;
+    font-style: normal;
+}
+@font-face {
+    font-family: 'Inter-SemiBold';
+    src: url('Inter-SemiBold.woff2') format('woff2'),
+         url('Inter-SemiBold.woff') format('woff');
+    font-weight: normal;
+    font-style: normal;
+}
+@font-face {
+    font-family: 'Inter-Bold';
+    src: url('Inter-Bold.woff2') format('woff2'),
+         url('Inter-Bold.woff') format('woff');
+    font-weight: normal;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'LibreCaslonText-Regular';
+    src: url('LibreCaslonText-Regular.woff2') format('woff2'),
+         url('LibreCaslonText-Regular.woff') format('woff');
+    font-weight: normal;
+    font-style: normal;
+}
+@font-face {
+    font-family: 'LibreCaslonText-Bold';
+    src: url('LibreCaslonText-Bold.woff2') format('woff2'),
+         url('LibreCaslonText-Bold.woff') format('woff');
+    font-weight: normal;
+    font-style: normal;
+}

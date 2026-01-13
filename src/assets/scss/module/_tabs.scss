@@ -1,0 +1,31 @@
+.tab-design-1{
+    width: 100%;
+    height: auto;
+    border-color: var(--color-border);
+    .nav-item{
+        .nav-link{
+            min-width: 120px;
+            border: none;
+            font-size: 16px;
+            border-radius: 0px;
+            padding: 10px 10px 20px 10px;
+            position: relative;
+            color: var(--color-grey);
+            background-color: transparent;
+            &.active, &:hover{
+                color: var(--color-golden);
+                &:after{
+                    content: "";
+                    width: 50%;
+                    height: 3px;
+                    border-radius: 10px;
+                    position: absolute;
+                    left: 50%;
+                    bottom: 0px;
+                    transform: translateX(-50%);
+                    background-color: var(--color-golden);
+                }
+            }
+        }
+    }
+}

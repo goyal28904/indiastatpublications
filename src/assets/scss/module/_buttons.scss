@@ -1,0 +1,131 @@
+.btn {
+  min-width: 80px;
+  padding: 12px 20px;
+  font-size: 16px;
+  border-radius: 4px;
+  line-height: unset;
+  &.btn-flex{
+    align-items: center;
+    display: flex;
+    justify-content: center;
+  }
+
+
+  &.btn-white {
+    background-color: var(--color-white);
+    border: 1px solid #4a4a4a;
+
+    &:hover,
+    &:focus {
+      color: #ffffff;
+      border-color: #47a7f5;
+    }
+  }
+}
+.btn-primary {
+  background-color: var(--color-black);
+  border-color: var(--color-black);
+  color: var(--color-white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: all 250ms;
+  .icon{
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    svg, img{
+      max-width: 18px;
+      max-height: 18px;
+    }
+  }
+  &.rounded{
+    border-radius: 60px!important;
+  }
+  &:hover,
+  &:focus {
+    background-color: var(--color-primary)!important;
+    border-color: var(--color-primary)!important;
+    color: var(--color-white)
+  }
+}
+
+.btn-outline-primary {
+  color: var(--color-primary);
+  border:solid 1px var(--color-border);
+  background-color: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: all 250ms;
+  .icon{
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    svg, img{
+      max-width: 18px;
+      max-height: 18px;
+    }
+  }
+  &:hover,
+  &:focus {
+    color: var(--color-white);
+    background-color: var(--color-primary);
+    border-color: var(--color-primary);
+  }
+}
+
+.btn-outline-primary2 {
+  color: var(--color-primary);
+  border:solid 1px var(--color-primary);
+  background-color: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: all 250ms;
+  .icon{
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    svg, img{
+      max-width: 18px;
+      max-height: 18px;
+    }
+  }
+  &:hover,
+  &:focus {
+    color: var(--color-white);
+    background-color: var(--color-primary);
+    border-color: var(--color-primary);
+  }
+}
+
+.btn-secondary {
+  background-color: var(--color-secondary);
+  border-color: var(--color-secondary);
+  &:hover,
+  &:focus {
+    background-color: var(--color-primary);
+    border-color: var(--color-primary);
+  }
+}
+.btn-white {
+  color: var(--color-primary);
+  background-color: var(--color-white);
+  border-color: var(--color-primary);
+  border: none!important;
+  &:hover,
+  &:focus {
+    background-color: var(--color-primary);
+    color: var(--color-white)!important;
+  }
+}

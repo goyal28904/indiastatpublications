@@ -1,0 +1,44 @@
+.login-modal{
+    .modal-header{
+        padding-bottom: 15px!important;
+    }
+    h5{
+        font-size: 14px;
+        margin-bottom: 10px;
+    }
+    .login-type{
+        display: flex;
+        justify-content: space-between;
+        gap: 15px;
+        padding-bottom: 20px;
+        margin-bottom: 20px;
+        border-bottom: solid 1px var(--color-border);
+        li{
+            width: 100%;
+            display: inline-block;
+            button{
+                width: 100%;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                padding: 15px 10px;
+                color: var(--color-black);
+                background-color: var(--color-primary-light);
+                border: solid 1px var(--color-border);
+                .icon{
+                    width: 35px;
+                    height: 35px;
+                    svg, img{
+                        max-width: 100%;
+                        max-height: 100%;
+                    }
+                }
+                &:hover, &.active{
+                    color: var(--color-white);
+                    background-color: var(--color-primary);
+                    border: solid 1px var(--color-primary);
+                }
+            }
+        }
+    }
+}

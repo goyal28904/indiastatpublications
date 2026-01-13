@@ -1,0 +1,101 @@
+// src/pages/Home/Index.tsx
+import { Button, Col, Container, Form, Row } from "react-bootstrap";
+import InnerBanner from "../../components/innerBanner/Index";
+
+const AcademicPartnerships: React.FC = () => {
+  return (
+    <>
+     <InnerBanner />
+
+     <section className="common-section contact-form-section">
+        <Container>
+          <Row>
+            <Col md={7}>
+              <Form>
+                <div className="contact-form-heading">
+                  <h2>Academic Partnerships</h2>
+                  <p>Looking to collaborate academically? Share your details and our team will get in touch.</p>
+                </div>
+                <Row className="gy-4">
+                  <Col md={6}>
+                    <Form.Group controlId="FullName">
+                      <Form.Label>Full Name</Form.Label>
+                      <Form.Control type="text" placeholder="Full Name" autoFocus />
+                    </Form.Group>
+                  </Col>
+                  <Col md={6}>
+                    <Form.Group controlId="EmailId">
+                      <Form.Label>Email address</Form.Label>
+                      <Form.Control type="email" placeholder="name@example.com" />
+                    </Form.Group>
+                  </Col>
+                  <Col md={6}>
+                    <Form.Group controlId="Organisation">
+                      <Form.Label>Organisation</Form.Label>
+                      <Form.Control type="text" placeholder="Your Organisation" />
+                    </Form.Group>
+                  </Col>
+                  <Col md={6}>
+                    <Form.Group controlId="Designation">
+                      <Form.Label>Designation</Form.Label>
+                      <Form.Control type="text" placeholder="Your Designation" />
+                    </Form.Group>
+                  </Col>
+                  <Col md={6}>
+                    <Form.Group controlId="MobileNo">
+                      <Form.Label>MobileNo</Form.Label>
+                      <Form.Control type="text" placeholder="Enter Mobile Number" />
+                    </Form.Group>
+                  </Col>
+                  <Col md={6}>
+                    <Form.Group controlId="Address">
+                      <Form.Label>Address</Form.Label>
+                      <Form.Control type="text" placeholder="Enter Address" />
+                    </Form.Group>
+                  </Col>
+                  <Col md={12}>
+                    <Form.Group controlId="Query">
+                      <Form.Label>Query</Form.Label>
+                      <Form.Control as="textarea" rows={5} placeholder="Enter Your Query" />
+                    </Form.Group>
+                  </Col>
+                </Row>
+                <div className="w-100 text-center mt-3">
+                  <Button className="" variant="primary">
+                    Submit Now
+                  </Button>
+                </div>
+              </Form>
+            </Col>
+            <Col md={5}>
+            <div className="office-addresses">
+              <div className="single-address">
+                <h5>Delhi Office</h5>
+                <h6>Datanet India Pvt. Ltd.</h6>
+                <address>D-100, First Floor, Okhla Industrial Area, Phase-I, New Delhi-110020</address>
+                <div className="phone-no">Ph.: 011- 43580781-82-83-84</div>
+                <div className="phone-no">Mobile: 09310831223</div>
+                <div className="email-address">Email: support[AT]indiastatpublications.com</div>
+              </div>
+
+              <div className="single-address">
+                <h5>Mumbai Office</h5>
+                <h6>Datanet India Pvt. Ltd.</h6>
+                <address>Sterling House, 7th Floor, 5/7, Sorabji Santuk Lane Opp. Dr. Cowasji Hormasji Lane Dhobi Talao</address>
+                <p>Mumbai 400002 (India)</p>
+              </div>
+            </div>
+            </Col>
+            <Col md={12}>
+              <div className="google-map">
+                <iframe src="https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d14197.739893798365!2d75.70225625!3d27.1740625!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1sen!2sin!4v1767764385846!5m2!1sen!2sin" loading="lazy"></iframe>
+              </div>
+            </Col>
+          </Row>
+        </Container>
+      </section>
+    </>
+  );
+};
+
+export default AcademicPartnerships;

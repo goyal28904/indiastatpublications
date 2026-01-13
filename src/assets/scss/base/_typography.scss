@@ -1,0 +1,47 @@
+/* TYPOGRAPHY */
+
+// font families
+$font-primary-thin: "Inter-Thin";
+$font-primary-light: "Inter-Light";
+$font-primary: "Inter-Regular";
+$font-primary-medium: "Inter-Medium";
+$font-primary-semibold: "Inter-SemiBold";
+$font-primary-bold: "Inter-Bold";
+
+$font-Heading: "LibreCaslonText-Regular";
+$font-Heading-bold: "LibreCaslonText-Bold";
+
+
+
+.font-primary-thin {
+  font-family: $font-primary-thin;
+}
+.font-primary-light {
+  font-family: $font-primary-light;
+}
+.font-primary {
+  font-family: $font-primary;
+}
+.font-primary-semibold {
+  font-family: $font-primary-semibold;
+}
+.font-primary-medium {
+  font-family: $font-primary-medium;
+}
+.font-primary-bold {
+  font-family: $font-primary-bold;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: $font-primary-bold;
+}
+
+strong {
+  font-weight: normal;
+  font-family: $font-primary-bold;
+}

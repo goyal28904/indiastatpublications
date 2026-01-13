@@ -1,0 +1,36 @@
+:root{
+--background-color:#fff;
+--background-gray:#F2F2F2;
+--color-default:#282828;
+--color-primary: #0075A9;
+--color-primary-light: #e8f8ff;
+--color-secondary:#111;
+--color-golden:#FFC857;
+--color-grey: #555555;
+--color-danger:#FF0000;
+--color-warn : #F39C12;
+--color-success: #3C9B4C;
+--color-white: #ffffff;
+--color-black: #000000;
+--color-border: #E5E7EB;
+--color-link: #0A1A2F;
+
+// --gradient: conic-gradient( from 90deg at 0% 20%,
+//   #1C1C1C,    
+//   #1C1C1C,    
+//   #9C6239,
+//     #FFFFFF,
+//     #FFC857 
+//   );
+}
+
+/*Breakpoints for responsive*/
+  $xxs: '480px';
+  $xs: '575px';
+  $sm: '576px';
+  $mobile-landscape: '767px';
+  $md: '768px';
+  $lg: '992px';
+  $xl: '1199px';
+  $xxl: '1400px';
+  $xxxl: '1549px'
