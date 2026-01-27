@@ -1,59 +1,79 @@
-// src/pages/Home/Index.tsx
+import { useEffect, useState } from "react";
 import { Container } from "react-bootstrap";
 import InnerBanner from "../../components/innerBanner/Index";
-import LimcaRecord from "@images/limca_record.jpg"
 
-import LightGallery from 'lightgallery/react';
+import LightGallery from "lightgallery/react";
+import lgThumbnail from "lightgallery/plugins/thumbnail";
+import lgZoom from "lightgallery/plugins/zoom";
 
-import 'lightgallery/css/lightgallery.css';
-import 'lightgallery/css/lg-zoom.css';
-import 'lightgallery/css/lg-thumbnail.css';
+import "lightgallery/css/lightgallery.css";
+import "lightgallery/css/lg-zoom.css";
+import "lightgallery/css/lg-thumbnail.css";
 
-import lgThumbnail from 'lightgallery/plugins/thumbnail';
-import lgZoom from 'lightgallery/plugins/zoom';
+import {
+  CertificationService,
+  type CertificationResponse,
+} from "../../api/certificationService";
 
 const CertificationsAccreditations: React.FC = () => {
-  const onInit = () => {
-        console.log('lightGallery has been initialized');
+  const [certification, setCertification] =
+    useState<CertificationResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+
+    const loadCertifications = async () => {
+      try {
+        const data = await CertificationService.getCertifications();
+        if (mounted) setCertification(data);
+      } catch (error) {
+        console.error("Error loading certifications", error);
+      } finally {
+        if (mounted) setLoading(false);
+      }
     };
+
+    loadCertifications();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  if (loading) {
+    return <div className="text-center py-5">Loading certifications...</div>;
+  }
+
+  if (!certification) {
+    return <div className="text-center py-5">No certifications found</div>;
+  }
+
   return (
     <>
-     <InnerBanner />
+      <InnerBanner/>
 
-     <section className="common-section images-gallery-section">
+      <section className="common-section images-gallery-section">
         <Container>
           <div className="gallery-images">
-            <LightGallery
-              onInit={onInit}
-              speed={500}
-              plugins={[lgThumbnail, lgZoom]}
-              >
-              <a href={LimcaRecord}>
-                  <img alt="img1" src={LimcaRecord} />
-              </a>
-              <a href={LimcaRecord}>
-                  <img alt="img2" src={LimcaRecord} />
-              </a>
-              <a href={LimcaRecord}>
-                  <img alt="img3" src={LimcaRecord} />
-              </a>
-              <a href={LimcaRecord}>
-                  <img alt="img4" src={LimcaRecord} />
-              </a>
-              <a href={LimcaRecord}>
-                  <img alt="img5" src={LimcaRecord} />
-              </a>
-              <a href={LimcaRecord}>
-                  <img alt="img6" src={LimcaRecord} />
-              </a>
-              <a href={LimcaRecord}>
-                  <img alt="img7" src={LimcaRecord} />
-              </a>
-            </LightGallery>
+            {certification.certification_images?.length > 0 ? (
+              <LightGallery speed={500} plugins={[lgThumbnail, lgZoom]}>
+                {certification.certification_images.map((img) => (
+                  <a key={img.id} href={img.image_url}>
+                    <img
+                      src={img.image_url}
+                      alt={`certification-${img.id}`}
+                      loading="lazy"
+                    />
+                  </a>
+                ))}
+              </LightGallery>
+            ) : (
+              <p className="text-center">No images available</p>
+            )}
           </div>
         </Container>
       </section>
-
     </>
   );
 };

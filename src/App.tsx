@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, useParams} from "react-router-dom";
 import ScrollToTop from "./components/ScrollToTop.tsx";
 import MainLayout from './layout/MainLayout'
 import './App.css'
@@ -10,8 +10,8 @@ import CartPage from './pages/cart/Index';
 import CheckoutPage from './pages/checkout/Index';
 import WishlistPage from './pages/wishlist/Index';
 import AboutUs from './pages/aboutUs/Index';
-import SocioEconomic from './pages/socioEconomic/Index';
-import ElectoralBooks from './pages/electoralBooks/Index';
+// import SocioEconomic from './pages/socioEconomic/Index';
+// import ElectoralBooks from './pages/electoralBooks/Index';
 import AssemblyBooks from './pages/assemblyBooks/Index';
 import ConstituencyBooks from './pages/constituencyBooks/Index';
 import DistrictBooks from './pages/districtBooks/Index';
@@ -23,17 +23,17 @@ import AcademicPartnerships from './pages/academicPartnerships/Index';
 import Support from './pages/support/Index';
 import RequestQuote from './pages/requestQuote/Index';
 
-import OurStory from './pages/ourStory/Index';
-import MissionVision from './pages/missionVision/Index';
-import MilestonesAchievement from './pages/milestonesAchievement/Index';
-import PressAndMedia from './pages/pressAndMedia/Index';
+// import OurStory from './pages/ourStory/Index';
+// import MissionVision from './pages/missionVision/Index';
+// import MilestonesAchievement from './pages/milestonesAchievement/Index';
+// import PressAndMedia from './pages/pressAndMedia/Index';
 import CertificationsAccreditations from './pages/certificationsAccreditations/Index';
 import Faqs from './pages/faqs/Index';
-import HelpCentre from './pages/helpCentre/Index';
-import UserGuides from './pages/userGuides/Index';
-import Downloads from './pages/downloads/Index';
-import Tutorials from './pages/tutorials/Index';
-import Webinar from './pages/webinar/Index';
+// import HelpCentre from './pages/helpCentre/Index';
+// import UserGuides from './pages/userGuides/Index';
+// import Downloads from './pages/downloads/Index';
+// import Tutorials from './pages/tutorials/Index';
+// import Webinar from './pages/webinar/Index';
 import TermsAndConditions from './pages/termsAndConditions/Index';
 import PrivacyPolicy from './pages/privacyPolicy/Index';
 import CookiesPolicy from './pages/cookiesPolicy/Index';
@@ -42,9 +42,18 @@ import PrintBooks from './pages/printBook/Index';
 import EflipBooks from './pages/eFlipBook/Index';
 import WebBasedEflipbooks from './pages/webBasedEflipbooks/Index';
 
-
-import MyProfile from './pages/myProfile/Index';
+import MyProfile from './pages/myProfile/Index.tsx';
 // import LoginPage from './pages/login/Index';
+
+import CmsPageWrapper from "./pages/cmspage/CmsPageWrapper.tsx";
+import Videos from "./pages/Videos/Index.tsx";
+import CategoryPage from "./pages/category/Index.tsx";
+import Books from "./pages/book/Index.tsx";
+
+const CategoryWrapper = () => {
+  const { categoryurl } = useParams();
+  return <CategoryPage categoryurl={categoryurl!} />;
+};
 
 function App() {
   return (
@@ -59,8 +68,10 @@ function App() {
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/wishlist" element={<WishlistPage />} />
           <Route path="/about-us" element={<AboutUs />} />
-          <Route path="/socio-economic" element={<SocioEconomic />} />
-          <Route path="/electoral-books" element={<ElectoralBooks />} />
+
+          {/* <Route path="/socio-economic" element={<SocioEconomic />} />
+          <Route path="/electoral-books" element={<ElectoralBooks />} /> */}
+
           <Route path="/assembly-books" element={<AssemblyBooks />} />
           <Route path="/constituency-books" element={<ConstituencyBooks />} />
           <Route path="/district-books" element={<DistrictBooks />} />
@@ -73,21 +84,22 @@ function App() {
           <Route path="/support" element={<Support />} />
           <Route path="/request-quote" element={<RequestQuote />} />
 
-          <Route path="/Our-story" element={<OurStory />} />
+          {/* <Route path="/Our-story" element={<OurStory />} />
           <Route path="/mission-vision" element={<MissionVision />} />
           <Route path="/milestones-and-achievement" element={<MilestonesAchievement />} />
-          <Route path="/press-and-media" element={<PressAndMedia  />} />
+          <Route path="/press-and-media" element={<PressAndMedia  />} /> */}                    
+
           <Route path="/certifications-accreditations" element={<CertificationsAccreditations  />} />
           <Route path="/faqs" element={<Faqs  />} />
-          <Route path="/help-centre" element={<HelpCentre  />} />
+          {/* <Route path="/help-centre" element={<HelpCentre  />} />
           <Route path="/user-guides" element={<UserGuides  />} />
-          <Route path="/downloads" element={<Downloads  />} />
-          <Route path="/tutorials" element={<Tutorials  />} />
-          <Route path="/webinar" element={<Webinar  />} />
+          <Route path="/downloads" element={<Downloads  />} /> */}
+          {/* <Route path="/tutorials" element={<Tutorials  />} />
+          <Route path="/webinar" element={<Webinar  />} /> */}
+                              
           <Route path="/terms-and-conditions" element={<TermsAndConditions  />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy  />} />
           <Route path="/cookies-policy" element={<CookiesPolicy  />} />
-
 
           <Route path="/print-books" element={<PrintBooks  />} />
           <Route path="/e-flipbooks" element={<EflipBooks  />} />
@@ -95,7 +107,19 @@ function App() {
 
 
           <Route path="/my-profile" element={<MyProfile />} />
-          {/* <Route path="/login" element={<LoginPage />} /> */}
+
+          <Route path="/page/:slug" element={<CmsPageWrapper />} />
+          <Route path="/videos/:videourl" element={<Videos />} />
+          <Route
+            path="/categories/:categoryurl"
+            element={<CategoryWrapper />}
+          />
+          
+          <Route path="/genre/:slug" element={<Books />} />
+          <Route path="/format/:slug" element={<Books />} />
+          <Route path="/state/:slug" element={<Books />} />
+          <Route path="/books/:slug" element={<DetailPage />} />
+          {/* <Route path="/login" element={<LoginPage />} /> */}          
         </Routes>
       </MainLayout>
     </Router>

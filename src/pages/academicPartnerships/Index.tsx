@@ -1,8 +1,57 @@
-// src/pages/Home/Index.tsx
 import { Button, Col, Container, Form, Row } from "react-bootstrap";
 import InnerBanner from "../../components/innerBanner/Index";
+import { useState } from "react";
+
+import { submitAcademicPartner } from "../../api/academicPartnerservice";
+import type { AcademicPartnerDto } from "../../api/academicPartnerservice";
 
 const AcademicPartnerships: React.FC = () => {
+  const [formData, setFormData] = useState<AcademicPartnerDto>({
+      fullName: "",
+      email: "",
+      organisation: "",
+      designation: "",
+      mobileNo: "",
+      address: "",
+      query: "",
+    });
+
+    const [loading, setLoading] = useState(false);
+    const [message, setMessage] = useState("");
+
+    const handleChange = (
+      e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+    ) => {
+      const { id, value } = e.target;
+      setFormData(prev => ({ ...prev, [id]: value }));
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+      e.preventDefault();
+      setLoading(true);
+
+      try {
+        const res = await submitAcademicPartner(formData);
+        setMessage(res.data.message || "Submitted successfully");
+
+        setFormData({
+          fullName: "",
+          email: "",
+          organisation: "",
+          designation: "",
+          mobileNo: "",
+          address: "",
+          query: "",
+        });
+      } catch (error: any) {
+        setMessage(
+          error.response?.data?.message || "Submission failed"
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
   return (
     <>
      <InnerBanner />
@@ -11,60 +60,56 @@ const AcademicPartnerships: React.FC = () => {
         <Container>
           <Row>
             <Col md={7}>
-              <Form>
+             <Form onSubmit={handleSubmit}>
                 <div className="contact-form-heading">
                   <h2>Academic Partnerships</h2>
                   <p>Looking to collaborate academically? Share your details and our team will get in touch.</p>
                 </div>
+
                 <Row className="gy-4">
-                  <Col md={6}>
-                    <Form.Group controlId="FullName">
-                      <Form.Label>Full Name</Form.Label>
-                      <Form.Control type="text" placeholder="Full Name" autoFocus />
-                    </Form.Group>
-                  </Col>
-                  <Col md={6}>
-                    <Form.Group controlId="EmailId">
-                      <Form.Label>Email address</Form.Label>
-                      <Form.Control type="email" placeholder="name@example.com" />
-                    </Form.Group>
-                  </Col>
-                  <Col md={6}>
-                    <Form.Group controlId="Organisation">
-                      <Form.Label>Organisation</Form.Label>
-                      <Form.Control type="text" placeholder="Your Organisation" />
-                    </Form.Group>
-                  </Col>
-                  <Col md={6}>
-                    <Form.Group controlId="Designation">
-                      <Form.Label>Designation</Form.Label>
-                      <Form.Control type="text" placeholder="Your Designation" />
-                    </Form.Group>
-                  </Col>
-                  <Col md={6}>
-                    <Form.Group controlId="MobileNo">
-                      <Form.Label>MobileNo</Form.Label>
-                      <Form.Control type="text" placeholder="Enter Mobile Number" />
-                    </Form.Group>
-                  </Col>
-                  <Col md={6}>
-                    <Form.Group controlId="Address">
-                      <Form.Label>Address</Form.Label>
-                      <Form.Control type="text" placeholder="Enter Address" />
-                    </Form.Group>
-                  </Col>
+                  {[
+                    { id: "fullName", label: "Full Name" },
+                    { id: "email", label: "Email", type: "email" },
+                    { id: "organisation", label: "Organisation" },
+                    { id: "designation", label: "Designation" },
+                    { id: "mobileNo", label: "Mobile No" },
+                    { id: "address", label: "Address" },
+                  ].map(f => (
+                    <Col md={6} key={f.id}>
+                      <Form.Group controlId={f.id}>
+                        <Form.Label>{f.label}</Form.Label>
+                        <Form.Control
+                          type={f.type || "text"}
+                          value={(formData as any)[f.id]}
+                          onChange={handleChange}
+                          required
+                        />
+                      </Form.Group>
+                    </Col>
+                  ))}
+
                   <Col md={12}>
-                    <Form.Group controlId="Query">
+                    <Form.Group controlId="query">
                       <Form.Label>Query</Form.Label>
-                      <Form.Control as="textarea" rows={5} placeholder="Enter Your Query" />
+                      <Form.Control
+                        as="textarea"
+                        rows={5}
+                        value={formData.query}
+                        onChange={handleChange}
+                      />
                     </Form.Group>
                   </Col>
                 </Row>
-                <div className="w-100 text-center mt-3">
-                  <Button className="" variant="primary">
-                    Submit Now
+
+                <div className="text-center mt-3">
+                  <Button type="submit" disabled={loading}>
+                    {loading ? "Submitting..." : "Submit Now"}
                   </Button>
                 </div>
+
+                {message && (
+                  <p className="text-center mt-3">{message}</p>
+                )}
               </Form>
             </Col>
             <Col md={5}>

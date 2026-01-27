@@ -16,7 +16,7 @@ const Login: React.FC<LoginModalProps> = ({ show, handleClose, handleOpen, }) =>
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  //const [error, setError] = useState<string | null>(null);
 
   const [signupEmail, setSignupEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
@@ -37,8 +37,7 @@ const Login: React.FC<LoginModalProps> = ({ show, handleClose, handleOpen, }) =>
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
-    setError(null);
+    setLoading(true);    
 
     try {
       const response = await login({ email, password });
@@ -51,7 +50,7 @@ const Login: React.FC<LoginModalProps> = ({ show, handleClose, handleOpen, }) =>
       alert("Login successful");
     } catch (err: any) {
       console.error("Login error:", err.response || err);
-      setError(err.response?.data?.message || "Login failed");
+      // setError(err.response?.data?.message || "Login failed");
     } finally {
       setLoading(false);
     }
@@ -78,7 +77,7 @@ const Login: React.FC<LoginModalProps> = ({ show, handleClose, handleOpen, }) =>
       handleOpen(); // back to login
     } catch (err: any) {
       console.error("Signup error:", err.response.data.errors.Password[0] || err);
-      setError(err.response?.data?.errors.Password[0] || "Signup failed");
+      // setError(err.response?.data?.errors.Password[0] || "Signup failed");
       alert(err.response.data.errors.Password[0]);
     } finally {
       setSignupLoading(false);

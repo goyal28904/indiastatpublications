@@ -1,340 +1,213 @@
-// src/pages/Home/Index.tsx
-import Form from 'react-bootstrap/Form';
-import type { FormCheckType } from 'react-bootstrap/esm/FormCheck';
+import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import Form from "react-bootstrap/Form";
 import { Accordion, Button, Col, Container, Row } from "react-bootstrap";
-import InnerBanner from "../../components/innerBanner/Index";
-
-import ItemCard from "../../components/cards/Card1";
-import ItemCard1_1 from "../../components/cards/Card1-1";
-import ItemCard1_2 from "../../components/cards/Card1-2";
-import ItemCard1_3 from "../../components/cards/Card1-3";
-import ItemCard1_4 from "../../components/cards/Card1-4";
-
 import { Swiper, SwiperSlide } from "swiper/react";
-import {Autoplay, Navigation } from "swiper/modules";
+import { Autoplay, Navigation } from "swiper/modules";
+import { BsCart4 } from "react-icons/bs";
+import { BiRupee } from "react-icons/bi";
+
+import InnerBanner from "../../components/innerBanner/Index";
 import ItemSlider from "../../components/itemSlider/Index";
+import ItemCard from "../../components/cards/Card1";
 
-import 'swiper/css';
-import 'swiper/css/navigation';
-import 'swiper/css/pagination';
-import { BsCart4 } from 'react-icons/bs';
-import { BiRupee } from 'react-icons/bi';
+import type { FaqDto } from "../../api/faqService";
+import { HomeService } from "../../api/homeService";
+import {
+  getBookDetail,
+  getSimilarBooks,  
+  type BookDetailDto,
+  type BookImageDto,
+  type BookListDto,
+} from "../../api/bookDetailService";
 
+import { addToCartApi } from "../../api/cartService";
+import { addGuestCart } from "../../api/guestCartService";
 
-const DetailPage: React.FC = () => {
+import "swiper/css";
+import "swiper/css/navigation";
+
+  const DetailPage: React.FC = () => {
+  const { slug } = useParams<{ slug: string }>();
+  
+  const [book, setBook] = useState<BookDetailDto | null>(null);
+  const [similarBooks, setSimilarBooks] = useState<BookListDto[]>([]);
+  const [faqs, setFaqs] = useState<FaqDto[]>([]);
+  const [selectedType, setSelectedType] = useState<string>("");
+  const [loading, setLoading] = useState(true);
+
+  /* ==========================
+     LOAD DATA
+  ========================== */
+  useEffect(() => {
+    if (!slug) return;
+
+    const loadData = async () => {
+      try {
+        const [bookRes, similarRes] = await Promise.all([
+          getBookDetail(slug),
+          getSimilarBooks(slug),
+          HomeService.getFaqs().then(setFaqs)
+        ]);
+
+        setBook(bookRes.data);
+        setSimilarBooks(similarRes.data);
+
+        // Default select first book type
+        if (bookRes.data.prices.length > 0) {
+          setSelectedType(bookRes.data.prices[0].bookType);
+        }
+      } catch (error) {
+        console.error("Error loading book detail", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadData();
+  }, [slug]);
+
+  if (loading) return <div className="text-center py-5">Loading...</div>;
+  if (!book) return <div className="text-center py-5">Book not found</div>;
+
+  const selectedPrice = book.prices.find(
+    (p) => p.bookType === selectedType
+  );
+
+  const getCoverImage = (images: BookImageDto[]) =>
+  images.find(img => img.isCover)?.imageUrl || images[0]?.imageUrl || "";
+
+  const handleAddToCart = async () => {
+    if (!book || !selectedPrice) return;
+
+    const isLoggedIn = !!localStorage.getItem("token");
+
+    try {
+      if (isLoggedIn) {
+        // ✅ Logged-in user
+        await addToCartApi(book.id);
+      } else {
+        // ✅ Guest user
+        addGuestCart({
+          book_id: book.id,
+          title: book.title,
+          coverImage: getCoverImage(book.images), // ✅ FIX
+          price: selectedPrice.salePrice ?? selectedPrice.price,
+        });
+      }
+    } catch (error) {
+      console.error("Add to cart failed", error);
+    }
+  };
+
+  /* ==========================
+     UI
+  ========================== */
   return (
     <>
-     <InnerBanner />
-     <section className="common-section">
-      <Container>
-        <Row className="gy-4">
-          <Col md={5}>
-            <ItemSlider />
-          </Col>
-          <Col md={7}>
-            <div className="item-details">
-              <h3>Redemption’s Echo</h3>
-              <Form>
-                {/* {['radio'].map((type) => ( */}
-                {(['radio'] as FormCheckType[]).map((type) => (
-                  <div key={`inline-${type}`}>
-                    <Form.Check
-                      inline
-                      className="d-inline-flex align-items-center"
-                      label="Print Books"
-                      name="BookType"
-                      type={type}
-                      id={`inline-${type}-1`}
-                    />
-                    <Form.Check
-                      inline
-                      className="d-inline-flex align-items-center"
-                      label="eFlipbook"
-                      name="BookType"
-                      type={type}
-                      id={`inline-${type}-2`}
-                    />
-                    <Form.Check
-                      inline
-                      className="d-inline-flex align-items-center"
-                      label="Web-Based eFlipbook"
-                      name="BookType"
-                      type={type}
-                      id={`inline-${type}-3`}
-                    />
-                  </div>
-                ))}
-              </Form>
+      <InnerBanner />
 
-              <div className="author">Author: Casey  Karl</div>
-              <div className="item-price">
-                  <BiRupee />69.9 
-                  {/* <span className="discounted-price">$99.9</span> */}
-              </div>
-              <p>We denounce with righteous indignation and dislike men who are so beguiled and demoralized by the charms of pleasure of the moment, so blinded by desire, that they cannot foresee the pain and trouble that are bound to ensue; and..</p>
-              <ul className="book-buttons d-inline-flex flex-wrap gap-3">
-                <li><Button>Add to Cart <BsCart4 /> </Button></li>
-                {/* <li><Button className="btn btn-outline-primary2">
-                  <span className="icon">
-                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <g clip-path="url(#clip0_134_15)">
-                        <path d="M17.8125 5.74219V8.59375H2.1875V0.976562C2.1875 0.717562 2.29039 0.46917 2.47353 0.286029C2.65667 0.102888 2.90506 0 3.16406 0L12.0703 0V4.96094C12.0703 5.16814 12.1526 5.36685 12.2991 5.51336C12.4456 5.65988 12.6444 5.74219 12.8516 5.74219H17.8125ZM2.1875 17.9688H17.8125V19.0234C17.8125 19.2824 17.7096 19.5308 17.5265 19.714C17.3433 19.8971 17.0949 20 16.8359 20H3.16406C2.90506 20 2.65667 19.8971 2.47353 19.714C2.29039 19.5308 2.1875 19.2824 2.1875 19.0234V17.9688Z" fill="currentColor"/>
-                        <path d="M17.8125 4.95937H12.8531V0L17.8125 4.95937ZM7.91914 12.0574C7.88097 11.9857 7.8207 11.9282 7.74727 11.8934C7.65743 11.8527 7.5595 11.8331 7.46094 11.8359H7.30469V12.8676H7.48164C7.61992 12.8676 7.72409 12.8465 7.79414 12.8043C7.86388 12.7634 7.91542 12.6975 7.93828 12.6199C7.96594 12.5246 7.97911 12.4258 7.97734 12.3266C7.98019 12.2334 7.9602 12.141 7.91914 12.0574ZM7.97227 13.7289C7.94353 13.6438 7.88404 13.5725 7.80547 13.5289C7.70799 13.4827 7.60073 13.461 7.49297 13.4656H7.30469V14.6945H7.49687C7.69583 14.6945 7.8332 14.644 7.90898 14.543C7.98477 14.4419 8.02266 14.2936 8.02266 14.098C8.02709 13.973 8.01005 13.8482 7.97227 13.7289ZM7.97227 13.7289C7.94353 13.6438 7.88404 13.5725 7.80547 13.5289C7.70799 13.4827 7.60073 13.461 7.49297 13.4656H7.30469V14.6945H7.49687C7.69583 14.6945 7.8332 14.644 7.90898 14.543C7.98477 14.4419 8.02266 14.2936 8.02266 14.098C8.02709 13.973 8.01005 13.8482 7.97227 13.7289ZM7.91914 12.0574C7.88097 11.9857 7.8207 11.9282 7.74727 11.8934C7.65743 11.8527 7.5595 11.8331 7.46094 11.8359H7.30469V12.8676H7.48164C7.61992 12.8676 7.72409 12.8465 7.79414 12.8043C7.86388 12.7634 7.91542 12.6975 7.93828 12.6199C7.96594 12.5246 7.97911 12.4258 7.97734 12.3266C7.98019 12.2334 7.9602 12.141 7.91914 12.0574ZM7.91914 12.0574C7.88097 11.9857 7.8207 11.9282 7.74727 11.8934C7.65743 11.8527 7.5595 11.8331 7.46094 11.8359H7.30469V12.8676H7.48164C7.61992 12.8676 7.72409 12.8465 7.79414 12.8043C7.86388 12.7634 7.91542 12.6975 7.93828 12.6199C7.96594 12.5246 7.97911 12.4258 7.97734 12.3266C7.98019 12.2334 7.9602 12.141 7.91914 12.0574ZM7.97227 13.7289C7.94353 13.6438 7.88404 13.5725 7.80547 13.5289C7.70799 13.4827 7.60073 13.461 7.49297 13.4656H7.30469V14.6945H7.49687C7.69583 14.6945 7.8332 14.644 7.90898 14.543C7.98477 14.4419 8.02266 14.2936 8.02266 14.098C8.02709 13.973 8.01005 13.8482 7.97227 13.7289ZM10.8395 12.0625C10.8285 11.9958 10.7987 11.9335 10.7535 11.8832C10.7095 11.8361 10.6404 11.8124 10.5461 11.8121C10.5101 11.8094 10.4738 11.8143 10.4398 11.8265C10.4058 11.8388 10.3748 11.8581 10.3488 11.8832C10.3035 11.9335 10.2737 11.9957 10.2629 12.0625C10.249 12.1384 10.2422 12.2154 10.2426 12.2926V14.2648C10.2425 14.341 10.2483 14.417 10.2602 14.4922C10.2691 14.5594 10.2973 14.6227 10.3414 14.6742C10.3833 14.7214 10.4516 14.7451 10.5461 14.7453C10.6406 14.7456 10.7098 14.7219 10.7535 14.6742C10.7992 14.6231 10.829 14.5599 10.8395 14.4922C10.8528 14.4171 10.8595 14.3411 10.8594 14.2648V12.2926C10.8597 12.2154 10.853 12.1384 10.8395 12.0625ZM13.8027 12.0625C13.7918 11.9957 13.7619 11.9334 13.7164 11.8832C13.6727 11.8361 13.6036 11.8124 13.5094 11.8121C13.4737 11.8096 13.4378 11.8147 13.4042 11.8269C13.3705 11.8392 13.3398 11.8583 13.3141 11.8832C13.2688 11.9335 13.2389 11.9957 13.2281 12.0625C13.2142 12.1384 13.2074 12.2154 13.2078 12.2926V14.2648C13.2077 14.341 13.2136 14.417 13.2254 14.4922C13.2339 14.5595 13.262 14.6228 13.3063 14.6742C13.3484 14.7214 13.4168 14.7451 13.5113 14.7453C13.6059 14.7456 13.6749 14.7219 13.7184 14.6742C13.7643 14.6233 13.7943 14.56 13.8047 14.4922C13.8181 14.4171 13.8247 14.3411 13.8246 14.2648V12.2926C13.8243 12.2154 13.817 12.1384 13.8027 12.0625ZM13.8027 12.0625C13.7918 11.9957 13.7619 11.9334 13.7164 11.8832C13.6727 11.8361 13.6036 11.8124 13.5094 11.8121C13.4737 11.8096 13.4378 11.8147 13.4042 11.8269C13.3705 11.8392 13.3398 11.8583 13.3141 11.8832C13.2688 11.9335 13.2389 11.9957 13.2281 12.0625C13.2142 12.1384 13.2074 12.2154 13.2078 12.2926V14.2648C13.2077 14.341 13.2136 14.417 13.2254 14.4922C13.2339 14.5595 13.262 14.6228 13.3063 14.6742C13.3484 14.7214 13.4168 14.7451 13.5113 14.7453C13.6059 14.7456 13.6749 14.7219 13.7184 14.6742C13.7643 14.6233 13.7943 14.56 13.8047 14.4922C13.8181 14.4171 13.8247 14.3411 13.8246 14.2648V12.2926C13.8243 12.2154 13.817 12.1384 13.8027 12.0625ZM10.8395 12.0625C10.8285 11.9958 10.7987 11.9335 10.7535 11.8832C10.7095 11.8361 10.6404 11.8124 10.5461 11.8121C10.5101 11.8094 10.4738 11.8143 10.4398 11.8265C10.4058 11.8388 10.3748 11.8581 10.3488 11.8832C10.3035 11.9335 10.2737 11.9957 10.2629 12.0625C10.249 12.1384 10.2422 12.2154 10.2426 12.2926V14.2648C10.2425 14.341 10.2483 14.417 10.2602 14.4922C10.2691 14.5594 10.2973 14.6227 10.3414 14.6742C10.3833 14.7214 10.4516 14.7451 10.5461 14.7453C10.6406 14.7456 10.7098 14.7219 10.7535 14.6742C10.7992 14.6231 10.829 14.5599 10.8395 14.4922C10.8528 14.4171 10.8595 14.3411 10.8594 14.2648V12.2926C10.8597 12.2154 10.853 12.1384 10.8395 12.0625ZM7.97227 13.7289C7.94353 13.6438 7.88404 13.5725 7.80547 13.5289C7.70799 13.4827 7.60073 13.461 7.49297 13.4656H7.30469V14.6945H7.49687C7.69583 14.6945 7.8332 14.644 7.90898 14.543C7.98477 14.4419 8.02266 14.2936 8.02266 14.098C8.02709 13.973 8.01005 13.8482 7.97227 13.7289ZM7.79531 12.8059C7.86505 12.765 7.91659 12.699 7.93945 12.6215C7.96711 12.5262 7.98028 12.4273 7.97852 12.3281C7.98161 12.2345 7.96163 12.1415 7.92031 12.0574C7.88214 11.9857 7.82187 11.9282 7.74844 11.8934C7.65824 11.8525 7.5599 11.8329 7.46094 11.8359H7.30469V12.8676H7.48164C7.61992 12.8686 7.72448 12.848 7.79531 12.8059ZM19.0234 9.375H0.976562C0.717562 9.375 0.46917 9.47789 0.286029 9.66103C0.102888 9.84417 0 10.0926 0 10.3516L0 16.2109C0 16.4699 0.102888 16.7183 0.286029 16.9015C0.46917 17.0846 0.717562 17.1875 0.976562 17.1875H19.0234C19.2824 17.1875 19.5308 17.0846 19.714 16.9015C19.8971 16.7183 20 16.4699 20 16.2109V10.3516C20 10.0926 19.8971 9.84417 19.714 9.66103C19.5308 9.47789 19.2824 9.375 19.0234 9.375ZM4.03828 15.3266H2.1875V11.2309H4.02813V11.8477H3.09063V12.8633H3.80547V13.4902H3.09258V14.7148H4.03828V15.3266ZM5.77773 13.8148H4.46797V13.2887H5.77773V13.8148ZM8.81406 14.6617C8.76534 14.8047 8.68294 14.9338 8.57383 15.0383C8.46343 15.1397 8.33107 15.2141 8.18711 15.2559C8.01543 15.3056 7.8373 15.3294 7.65859 15.3266H6.39961V11.2309H7.46641C7.63336 11.2297 7.80011 11.2428 7.96484 11.2699C8.11254 11.2936 8.25415 11.346 8.38164 11.4242C8.50565 11.503 8.60479 11.6152 8.66758 11.748C8.73685 11.8879 8.77135 12.0724 8.77109 12.3016C8.77538 12.4442 8.75038 12.5862 8.69766 12.7188C8.65346 12.8255 8.58209 12.9188 8.49063 12.9895C8.3956 13.0592 8.28568 13.1058 8.16953 13.1258C8.31408 13.1411 8.45192 13.1948 8.56875 13.2812C8.67929 13.3671 8.76415 13.4817 8.81406 13.6125C8.87363 13.7724 8.90201 13.9423 8.89766 14.1129C8.90183 14.2993 8.87355 14.485 8.81406 14.6617ZM11.7848 14.0367C11.79 14.2829 11.7503 14.5279 11.6676 14.7598C11.596 14.9548 11.4593 15.1192 11.2805 15.225C11.1003 15.3328 10.8551 15.3868 10.5449 15.3871C10.2348 15.3874 9.99206 15.3333 9.8168 15.225C9.63907 15.1186 9.50336 14.9544 9.43242 14.7598C9.34948 14.5279 9.30976 14.2829 9.31523 14.0367V12.5133C9.31523 12.2302 9.3543 11.9892 9.43242 11.7902C9.50417 11.598 9.6399 11.4364 9.8168 11.3324C9.99518 11.2262 10.2379 11.173 10.5449 11.173C10.852 11.173 11.0971 11.2262 11.2805 11.3324C11.4584 11.4358 11.5952 11.5976 11.6676 11.7902C11.7457 11.9892 11.7848 12.2302 11.7848 12.5133V14.0367ZM14.748 14.0367C14.7535 14.2829 14.7138 14.5279 14.6309 14.7598C14.5596 14.9549 14.423 15.1193 14.2441 15.225C14.0637 15.3328 13.8185 15.3868 13.5086 15.3871C13.1987 15.3874 12.956 15.3333 12.7805 15.225C12.6027 15.1186 12.467 14.9544 12.3961 14.7598C12.3131 14.5279 12.2734 14.2829 12.2789 14.0367V12.5133C12.2789 12.2302 12.318 11.9892 12.3961 11.7902C12.4678 11.598 12.6036 11.4364 12.7805 11.3324C12.9589 11.2262 13.2016 11.173 13.5086 11.173C13.8156 11.173 14.0608 11.2262 14.2441 11.3324C14.4221 11.4357 14.5587 11.5975 14.6309 11.7902C14.709 11.9892 14.748 12.2302 14.748 12.5133V14.0367ZM16.8922 15.3258L16.3004 13.5156L16.2043 13.6773V15.3258H15.2992V11.2309H16.2043V12.9047L16.8922 11.2309H17.777L17.0187 13.0816L17.8125 15.3266L16.8922 15.3258ZM13.7164 11.8824C13.6727 11.8353 13.6036 11.8116 13.5094 11.8113C13.4737 11.8089 13.4378 11.8139 13.4042 11.8261C13.3705 11.8384 13.3398 11.8576 13.3141 11.8824C13.2688 11.9327 13.2389 11.9949 13.2281 12.0617C13.2142 12.1376 13.2074 12.2146 13.2078 12.2918V14.2641C13.2077 14.3402 13.2136 14.4162 13.2254 14.4914C13.2339 14.5587 13.262 14.622 13.3063 14.6734C13.3484 14.7206 13.4168 14.7443 13.5113 14.7445C13.6059 14.7448 13.6749 14.7211 13.7184 14.6734C13.7643 14.6225 13.7943 14.5592 13.8047 14.4914C13.8181 14.4164 13.8247 14.3403 13.8246 14.2641V12.2926C13.8249 12.2154 13.8183 12.1384 13.8047 12.0625C13.7932 11.9955 13.7626 11.9332 13.7164 11.8832V11.8824ZM10.7535 11.8824C10.7095 11.8353 10.6404 11.8116 10.5461 11.8113C10.5101 11.8086 10.4738 11.8135 10.4398 11.8257C10.4058 11.838 10.3748 11.8573 10.3488 11.8824C10.3035 11.9327 10.2737 11.9949 10.2629 12.0617C10.249 12.1376 10.2422 12.2146 10.2426 12.2918V14.2641C10.2425 14.3402 10.2483 14.4162 10.2602 14.4914C10.2691 14.5587 10.2973 14.6219 10.3414 14.6734C10.3833 14.7206 10.4516 14.7443 10.5461 14.7445C10.6406 14.7448 10.7098 14.7211 10.7535 14.6734C10.7992 14.6224 10.829 14.5591 10.8395 14.4914C10.8528 14.4164 10.8595 14.3403 10.8594 14.2641V12.2926C10.8597 12.2154 10.853 12.1384 10.8395 12.0625C10.8285 11.9958 10.7987 11.9335 10.7535 11.8832V11.8824ZM7.80547 13.5281C7.70799 13.482 7.60073 13.4602 7.49297 13.4648H7.30469V14.6938H7.49687C7.69583 14.6938 7.8332 14.6432 7.90898 14.5422C7.98477 14.4411 8.02266 14.2928 8.02266 14.0973C8.02709 13.9722 8.01005 13.8474 7.97227 13.7281C7.94336 13.6433 7.88389 13.5723 7.80547 13.5289V13.5281ZM7.79531 12.8051C7.86505 12.7642 7.91659 12.6983 7.93945 12.6207C7.96711 12.5254 7.98028 12.4265 7.97852 12.3273C7.98161 12.2337 7.96163 12.1407 7.92031 12.0566C7.88214 11.9849 7.82187 11.9274 7.74844 11.8926C7.65818 11.852 7.55984 11.8326 7.46094 11.8359H7.30469V12.8676H7.48164C7.61992 12.8686 7.72448 12.848 7.79531 12.8059V12.8051ZM7.91914 12.0566C7.88097 11.9849 7.8207 11.9274 7.74727 11.8926C7.65737 11.8522 7.55944 11.8328 7.46094 11.8359H7.30469V12.8676H7.48164C7.61992 12.8676 7.72409 12.8465 7.79414 12.8043C7.86388 12.7634 7.91542 12.6975 7.93828 12.6199C7.96594 12.5246 7.97911 12.4258 7.97734 12.3266C7.98019 12.2334 7.9602 12.141 7.91914 12.0574V12.0566ZM7.97227 13.7281C7.94353 13.643 7.88404 13.5717 7.80547 13.5281C7.70799 13.482 7.60073 13.4602 7.49297 13.4648H7.30469V14.6938H7.49687C7.69583 14.6938 7.8332 14.6432 7.90898 14.5422C7.98477 14.4411 8.02266 14.2928 8.02266 14.0973C8.027 13.9725 8.00996 13.8479 7.97227 13.7289V13.7281ZM10.8395 12.0617C10.8285 11.995 10.7987 11.9328 10.7535 11.8824C10.7095 11.8353 10.6404 11.8116 10.5461 11.8113C10.5101 11.8086 10.4738 11.8135 10.4398 11.8257C10.4058 11.838 10.3748 11.8573 10.3488 11.8824C10.3035 11.9327 10.2737 11.9949 10.2629 12.0617C10.249 12.1376 10.2422 12.2146 10.2426 12.2918V14.2641C10.2425 14.3402 10.2483 14.4162 10.2602 14.4914C10.2691 14.5587 10.2973 14.6219 10.3414 14.6734C10.3833 14.7206 10.4516 14.7443 10.5461 14.7445C10.6406 14.7448 10.7098 14.7211 10.7535 14.6734C10.7992 14.6224 10.829 14.5591 10.8395 14.4914C10.8528 14.4164 10.8595 14.3403 10.8594 14.2641V12.2926C10.8597 12.2154 10.853 12.1384 10.8395 12.0625V12.0617ZM10.8395 12.0617C10.8285 11.995 10.7987 11.9328 10.7535 11.8824C10.7095 11.8353 10.6404 11.8116 10.5461 11.8113C10.5101 11.8086 10.4738 11.8135 10.4398 11.8257C10.4058 11.838 10.3748 11.8573 10.3488 11.8824C10.3035 11.9327 10.2737 11.9949 10.2629 12.0617C10.249 12.1376 10.2422 12.2146 10.2426 12.2918V14.2641C10.2425 14.3402 10.2483 14.4162 10.2602 14.4914C10.2691 14.5587 10.2973 14.6219 10.3414 14.6734C10.3833 14.7206 10.4516 14.7443 10.5461 14.7445C10.6406 14.7448 10.7098 14.7211 10.7535 14.6734C10.7992 14.6224 10.829 14.5591 10.8395 14.4914C10.8528 14.4164 10.8595 14.3403 10.8594 14.2641V12.2926C10.8597 12.2154 10.853 12.1384 10.8395 12.0625V12.0617ZM7.97227 13.7281C7.94353 13.643 7.88404 13.5717 7.80547 13.5281C7.70799 13.482 7.60073 13.4602 7.49297 13.4648H7.30469V14.6938H7.49687C7.69583 14.6938 7.8332 14.6432 7.90898 14.5422C7.98477 14.4411 8.02266 14.2928 8.02266 14.0973C8.027 13.9725 8.00996 13.8479 7.97227 13.7289V13.7281ZM7.91914 12.0566C7.88097 11.9849 7.8207 11.9274 7.74727 11.8926C7.65737 11.8522 7.55944 11.8328 7.46094 11.8359H7.30469V12.8676H7.48164C7.61992 12.8676 7.72409 12.8465 7.79414 12.8043C7.86388 12.7634 7.91542 12.6975 7.93828 12.6199C7.96594 12.5246 7.97911 12.4258 7.97734 12.3266C7.98019 12.2334 7.9602 12.141 7.91914 12.0574V12.0566Z" fill="currentColor"/>
-                      </g>
-                    </svg>
-                  </span> E-Book</Button></li> */}
-              </ul>
-              <div className="notify-me">
-                <Button className="btn btn-outline-primary">
-                  <span className="icon">
-                    <svg width="38" height="38" viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <g clip-path="url(#clip0_132_2)">
-                      <path d="M12.3039 25.46L7.25454 16.7143L3.37968 18.9482C0.967261 20.3473 0.138171 23.4333 1.53726 25.8516C2.9306 28.264 6.01665 29.093 8.43484 27.6997L12.3039 25.46ZM29.2427 10.1218C29.3521 10.3061 29.5421 10.4097 29.7435 10.4097C29.8416 10.4097 29.9394 10.3867 30.0316 10.3349L34.6835 7.64608C34.96 7.48487 35.0521 7.13367 34.8967 6.8573C34.8196 6.72521 34.6936 6.62878 34.546 6.58892C34.3984 6.54904 34.241 6.56893 34.1078 6.64427L29.4557 9.33305C29.1794 9.49427 29.0816 9.84548 29.2427 10.1218ZM36.5433 14.0197L31.1773 14.2558C30.8606 14.2673 30.613 14.5379 30.6246 14.8546C30.636 15.1655 30.8951 15.4073 31.2003 15.4073H31.2233L36.5894 15.1712C36.906 15.1597 37.1535 14.8891 37.1421 14.5725C37.1306 14.25 36.8657 14.014 36.5433 14.0197ZM25.8343 6.55791C25.9321 6.62124 26.0357 6.65002 26.1451 6.65002C26.3351 6.65002 26.5194 6.55791 26.6287 6.38518L29.5192 1.85396C29.6012 1.72564 29.6294 1.56993 29.5969 1.42099C29.5646 1.27205 29.4745 1.14202 29.3464 1.05942C29.2826 1.0185 29.2114 0.990648 29.1367 0.977474C29.0622 0.964297 28.9856 0.966063 28.9117 0.982665C28.8378 0.999269 28.7681 1.03038 28.7061 1.07419C28.6444 1.11801 28.592 1.17365 28.5519 1.23791L25.6616 5.76911C25.6209 5.83221 25.5932 5.9027 25.5799 5.97653C25.5666 6.05037 25.5681 6.12608 25.5841 6.19936C25.6002 6.27265 25.6304 6.34203 25.6734 6.40358C25.7163 6.4651 25.771 6.51754 25.8343 6.55791ZM12.1024 26.9051L9.00484 28.6957C8.5903 28.9319 8.15271 29.1103 7.70362 29.2486C8.25635 32.0006 9.66695 34.5108 11.7339 36.4108C12.11 36.7546 12.586 36.9689 13.0925 37.0226C13.599 37.0766 14.1095 36.9672 14.5494 36.7103C14.5724 36.6989 14.5897 36.6873 14.6127 36.6757C15.9312 35.9157 16.2306 34.1308 15.2115 33.0024C13.6628 31.2748 12.5912 29.1734 12.1024 26.9051ZM19.806 15.2979C17.9291 12.0449 16.4091 8.83216 15.5282 6.247C15.0273 4.7673 14.7567 3.59275 14.7221 2.68305C13.5418 4.23759 12.9373 6.79397 12.1312 8.99335C11.1812 11.97 9.87424 14.3306 8.15271 15.96L13.4094 25.0686C15.6836 24.3892 18.3839 24.4408 21.4354 25.103C23.7557 25.5003 26.2949 26.2662 28.2351 26.007C24.8554 23.917 20.3819 16.2882 19.806 15.2979Z" fill="currentColor"/>
-                      <path d="M16.2651 1.41604C15.2 2.03209 16.3688 6.1315 18.9136 11.2154C20.7503 10.3518 22.9727 11.0197 24.0033 12.8103C25.0397 14.6009 24.5043 16.8636 22.8346 18.0209C25.9897 22.8169 28.9894 25.9261 30.0603 25.3042C31.3616 24.5499 29.3349 18.5909 25.5233 11.9927C21.7119 5.39452 17.5721 0.661795 16.2651 1.41604Z" fill="currentColor"/>
-                      </g>
-                    </svg>
-                  </span> Recommend Me</Button>
-                  <p>(Notify me when this book is available)</p>
-              </div>
-            </div>
-          </Col>
-        </Row>
-      </Container>
-     </section>
+      {/* ================= BOOK DETAIL ================= */}
+      <section className="common-section">
+        <Container>
+          <Row className="gy-4">
+            <Col md={5}>
+              <ItemSlider />
+            </Col>
 
-     <section className="common-section popular-authors-section category-slider">
+            <Col md={7}>
+              <div className="item-details">
+                <h3>{book.title}</h3>
+
+                {/* Book Type */}
+                <Form className="mb-3">
+                  {book.prices.map((p) => (
+                    <Form.Check
+                      key={p.bookType}
+                      inline
+                      type="radio"
+                      name="BookType"
+                      label={p.bookType}
+                      checked={selectedType === p.bookType}
+                      onChange={() => setSelectedType(p.bookType)}
+                    />
+                  ))}
+                </Form>
+
+                <div className="author">Author: {book.author}</div>
+
+                {/* Price */}
+                <div className="item-price">
+                  <BiRupee />
+                  {selectedPrice?.salePrice ?? selectedPrice?.price}
+                  {selectedPrice?.salePrice && (
+                    <span className="discounted-price">
+                      <BiRupee />
+                      {selectedPrice.price}
+                    </span>
+                  )}
+                </div>
+
+                <p>{book.description}</p>
+
+                <ul className="book-buttons d-inline-flex flex-wrap gap-3">
+                  <li>
+                    <Button onClick={handleAddToCart}>
+                      Add to Cart <BsCart4 />
+                    </Button>
+                  </li>
+                </ul>
+              </div>
+            </Col>
+          </Row>
+        </Container>
+      </section>
+
+      {/* ================= SIMILAR BOOKS ================= */}
+      <section className="common-section category-slider">
         <Container>
           <div className="main-title">
             <h2>Similar Books</h2>
           </div>
+
           <Swiper
             slidesPerView={1}
             spaceBetween={10}
-            navigation={true}
-            autoplay={{
-                delay: 2500,
-                disableOnInteraction: false,
-            }}
-            loop={true} 
+            navigation
+            autoplay={{ delay: 2500, disableOnInteraction: false }}
+            loop
             breakpoints={{
-              0: {
-                slidesPerView: 1.6,
-                spaceBetween: 10,
-              },
-              480: {
-                slidesPerView: 2.2,
-                spaceBetween: 10,
-              },
-              575: {
-                slidesPerView: 2.6,
-                spaceBetween: 10,
-              },
-              767: {
-                slidesPerView: 3,
-                spaceBetween: 30,
-              },
-              991: {
-                slidesPerView: 3.6,
-                spaceBetween: 30,
-              },
-              1199: {
-                slidesPerView: 4,
-                spaceBetween: 50,
-              }
+              0: { slidesPerView: 1.6 },
+              575: { slidesPerView: 2.6 },
+              767: { slidesPerView: 3 },
+              991: { slidesPerView: 3.6 },
+              1199: { slidesPerView: 4 },
             }}
-            modules={[Autoplay, Navigation]} 
-            className="mySwiper" >
-            <SwiperSlide>
-              <ItemCard />
-            </SwiperSlide>
-            <SwiperSlide>
-              <ItemCard1_1 />
-            </SwiperSlide>
-            <SwiperSlide>
-              <ItemCard1_2 />
-            </SwiperSlide>
-            <SwiperSlide>
-              <ItemCard1_3 />
-            </SwiperSlide>
-            <SwiperSlide>
-              <ItemCard1_4 />
-            </SwiperSlide>
+            modules={[Autoplay, Navigation]}
+          >
+            {similarBooks.map((b) => (
+              <SwiperSlide key={b.id}>
+                <ItemCard/>
+              </SwiperSlide>
+            ))}
           </Swiper>
         </Container>
       </section>
 
-      <section className="common-section popular-authors-section category-slider">
-        <Container>
-          <div className="main-title">
-            <h2>Trendy Books</h2>
-          </div>
-          <Swiper
-            slidesPerView={1}
-            spaceBetween={10}
-            navigation={true}
-            autoplay={{
-                delay: 2500,
-                disableOnInteraction: false,
-            }}
-            loop={true} 
-            breakpoints={{
-              0: {
-                slidesPerView: 1.6,
-                spaceBetween: 10,
-              },
-              480: {
-                slidesPerView: 2.2,
-                spaceBetween: 10,
-              },
-              575: {
-                slidesPerView: 2.6,
-                spaceBetween: 10,
-              },
-              767: {
-                slidesPerView: 3,
-                spaceBetween: 30,
-              },
-              991: {
-                slidesPerView: 3.6,
-                spaceBetween: 30,
-              },
-              1199: {
-                slidesPerView: 4,
-                spaceBetween: 50,
-              }
-            }}
-            modules={[Autoplay, Navigation]} 
-            className="mySwiper" >
-            <SwiperSlide>
-              <ItemCard1_1 />
-            </SwiperSlide>
-            <SwiperSlide>
-              <ItemCard1_3 />
-            </SwiperSlide>
-            <SwiperSlide>
-              <ItemCard1_2 />
-            </SwiperSlide>
-            <SwiperSlide>
-              <ItemCard1_4 />
-            </SwiperSlide>
-            <SwiperSlide>
-              <ItemCard />
-            </SwiperSlide>
-          </Swiper>
-        </Container>
-      </section>
-      
-      <section className="common-section popular-authors-section category-slider bg-gray">
-        <Container>
-          <div className="main-title">
-            <h2>More to Explore Books</h2>
-          </div>
-          <Swiper
-            slidesPerView={1}
-            spaceBetween={10}
-            navigation={true}
-            autoplay={{
-                delay: 2500,
-                disableOnInteraction: false,
-            }}
-            loop={true} 
-            breakpoints={{
-              0: {
-                slidesPerView: 1.6,
-                spaceBetween: 10,
-              },
-              480: {
-                slidesPerView: 2.2,
-                spaceBetween: 10,
-              },
-              575: {
-                slidesPerView: 2.6,
-                spaceBetween: 10,
-              },
-              767: {
-                slidesPerView: 3,
-                spaceBetween: 30,
-              },
-              991: {
-                slidesPerView: 3.6,
-                spaceBetween: 30,
-              },
-              1199: {
-                slidesPerView: 4,
-                spaceBetween: 50,
-              }
-            }}
-            modules={[Autoplay, Navigation]} 
-            className="mySwiper" >
-            <SwiperSlide>
-              <ItemCard />
-            </SwiperSlide>
-            <SwiperSlide>
-              <ItemCard1_1 />
-            </SwiperSlide>
-            <SwiperSlide>
-              <ItemCard1_2 />
-            </SwiperSlide>
-            <SwiperSlide>
-              <ItemCard1_3 />
-            </SwiperSlide>
-            <SwiperSlide>
-              <ItemCard1_4 />
-            </SwiperSlide>
-          </Swiper>
-        </Container>
-      </section>
-
+      {/* ================= FAQ ================= */}
       <section className="common-section category-slider">
         <Container>
           <div className="main-title">
             <h2>Frequently Asked Questions</h2>
           </div>
-          <Accordion className="faqs-accordions" defaultActiveKey="0">
-            <Accordion.Item eventKey="0">
-              <Accordion.Header>How long does a web design project take?</Accordion.Header>
-              <Accordion.Body>
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
-                eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad
-                minim veniam, quis nostrud exercitation ullamco laboris nisi ut
-                aliquip ex ea commodo consequat. Duis aute irure dolor in
-                reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla
-                pariatur. Excepteur sint occaecat cupidatat non proident, sunt in
-                culpa qui officia deserunt mollit anim id est laborum.
-              </Accordion.Body>
-            </Accordion.Item>
-            <Accordion.Item eventKey="1">
-              <Accordion.Header>What factors affect the cost of web design?</Accordion.Header>
-              <Accordion.Body>
-                Several factors can impact the cost of a web design project. These include the complexity of the site, 
-                number of pages, custom features (like animations, e-commerce, or integrations), the level of visual 
-                design required, SEO setup, content creation etc.
-              </Accordion.Body>
-            </Accordion.Item>
-            <Accordion.Item eventKey="2">
-              <Accordion.Header>Do you provide ongoing support?</Accordion.Header>
-              <Accordion.Body>
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
-                eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad
-                minim veniam, quis nostrud exercitation ullamco laboris nisi ut
-                aliquip ex ea commodo consequat. Duis aute irure dolor in
-                reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla
-                pariatur. Excepteur sint occaecat cupidatat non proident, sunt in
-                culpa qui officia deserunt mollit anim id est laborum.
-              </Accordion.Body>
-            </Accordion.Item>
-            <Accordion.Item eventKey="3">
-              <Accordion.Header>What is your web design process?</Accordion.Header>
-              <Accordion.Body>
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
-                eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad
-                minim veniam, quis nostrud exercitation ullamco laboris nisi ut
-                aliquip ex ea commodo consequat. Duis aute irure dolor in
-                reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla
-                pariatur. Excepteur sint occaecat cupidatat non proident, sunt in
-                culpa qui officia deserunt mollit anim id est laborum.
-              </Accordion.Body>
-            </Accordion.Item>
+
+          <Accordion defaultActiveKey="0" className="faqs-accordions">
+            {faqs.map((faq, index) => (
+              <Accordion.Item eventKey={index.toString()} key={faq.id}>
+                <Accordion.Header>{faq.question}</Accordion.Header>
+                <Accordion.Body>{faq.answer}</Accordion.Body>
+              </Accordion.Item>
+            ))}
           </Accordion>
         </Container>
       </section>

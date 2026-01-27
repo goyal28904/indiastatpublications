@@ -6,7 +6,8 @@ import type {
 } from "axios";
 
 const apiClient: AxiosInstance = axios.create({
-  baseURL: "http://ebook.cloudpulsetech.in/api",
+  baseURL: "https://ebook.cloudpulsetech.in/api",
+  //baseURL: "https://localhost:7087/api",
   headers: {
     "Content-Type": "application/json",
   },
@@ -36,8 +37,18 @@ apiClient.interceptors.response.use(
   (response: AxiosResponse) => response,
   (error) => {
     if (error.response?.status === 401) {
-      console.error("Unauthorized – please login again");
+      console.warn("Session expired. Logging out user.");
+
+      // 1. Remove invalid token
+      localStorage.removeItem("token");
+
+      // 2. Optional: notify app (for header, cart badge, etc.)
+      window.dispatchEvent(new Event("auth-logout"));
+
+      // 3. Optional: redirect
+      // window.location.href = "/login";
     }
+
     return Promise.reject(error);
   }
 );
