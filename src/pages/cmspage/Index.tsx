@@ -53,7 +53,7 @@ const CmsPage: React.FC<CmsPageProps> = ({ slug }) => {
                     </Col>
                     <Col lg={5} md={6}>
                         <div className="banner-img">
-                            <img className="img-fluid" src={page.banner_Image.replace('page','')} alt={page.title} />
+                            <img className="img-fluid" src={page.banner_Image} alt={page.title} />
                         </div>
                     </Col>
                 </Row>
@@ -67,7 +67,7 @@ const CmsPage: React.FC<CmsPageProps> = ({ slug }) => {
             <Col md={12}>
                 {page.figure_Image && (           
                     <figure className="about-img">
-                        <img src={page.figure_Image.replace('page','')} alt="" />
+                        <img src={page.figure_Image} alt="" />
                     </figure>
                 )} 
                 <div

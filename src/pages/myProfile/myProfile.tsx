@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Col, Row, Form, Button } from "react-bootstrap";
 import { BsPencil, BsTrash, BsPlus } from "react-icons/bs";
-import { getProfile, uploadProfileImage, updateProfile } from "../../api/profileService";
+import { isLoggedIn } from "../../utils/auth";
+import {
+  getProfile,
+  uploadProfileImage,
+  updateProfile
+} from "../../api/profileService";
+
+/* ================= TYPES ================= */
 
 interface Address {
   id?: number;
@@ -11,38 +18,76 @@ interface Address {
 }
 
 interface Profile {
-  fullName: string;
-  mobile: string;
-  email: string;
+  customerName: string;
+  mobileNumber: string;
+  customerEmail: string;
   profileImage?: string;
-  addresses: Address[];
+  addresses: Address[]; // ✅ MATCHES API
 }
 
 interface ProfileViewProps {
-  onProfileUpdate?: (profile: Profile) => void; // optional callback to parent
+  onProfileUpdate?: (profile: Profile) => void;
 }
+
+/* ================= COMPONENT ================= */
 
 const ProfileView: React.FC<ProfileViewProps> = ({ onProfileUpdate }) => {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [editProfile, setEditProfile] = useState<Profile | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(true);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Load profile from API
+  /* ================= AUTH GUARD ================= */
+  useEffect(() => {
+    if (!isLoggedIn()) {
+      window.dispatchEvent(new Event("openLoginModal"));
+    }
+  }, []);
+
+  if (!isLoggedIn()) {
+    return (
+      <div className="py-5 text-center">
+        <h4>Please login to view your profile</h4>
+      </div>
+    );
+  }
+  
+  /* ================= LOAD PROFILE ================= */
   useEffect(() => {
     const loadProfile = async () => {
       try {
         setLoading(true);
-        const res = await getProfile();
-        setProfile({ ...res.data, addresses: res.data.addresses ?? [] });
-      } catch (err) {
+        const res = await getProfile();        
+        setProfile({
+          ...res.data,
+          addresses: res.data.addresses ?? []
+        });
+      } catch (err: any) {
         console.error("Failed to load profile:", err);
+
+        // Token expired / unauthorized        
+        if (err?.response?.status === 401 || err?.response?.status === 404) {
+          window.dispatchEvent(new Event("openLoginModal"));
+        }
       } finally {
         setLoading(false);
       }
     };
-    loadProfile();
+
+    if (isLoggedIn()) {
+      loadProfile();
+    }
+    const onUserLoggedIn = () => {
+      loadProfile(); // 🔥 reload AFTER login
+    };
+
+    window.addEventListener("userLoggedIn", onUserLoggedIn);
+
+    return () => {
+      window.removeEventListener("userLoggedIn", onUserLoggedIn);
+    };
   }, []);
 
   if (loading) return <p>Loading profile...</p>;
@@ -50,56 +95,84 @@ const ProfileView: React.FC<ProfileViewProps> = ({ onProfileUpdate }) => {
 
   const view = isEditing ? editProfile! : profile;
 
-  // Image upload
+  /* ========== IMAGE UPLOAD ========== */
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files?.length) return;
+
     try {
       await uploadProfileImage(e.target.files[0]);
       const res = await getProfile();
-      setProfile({ ...res.data, addresses: res.data.addresses ?? [] });
-      if (isEditing) setEditProfile({ ...res.data, addresses: res.data.addresses ?? [] });
+
+      const updatedProfile = {
+        ...res.data,
+        addresses: res.data.addresses ?? []
+      };
+
+      setProfile(updatedProfile);
+      if (isEditing) setEditProfile(updatedProfile);
     } catch (err) {
       console.error("Image upload failed:", err);
     }
   };
 
-  // Address handlers
+  /* ========== ADDRESS HANDLERS ========== */
   const addAddress = () => {
     if (!editProfile) return;
+
     setEditProfile({
       ...editProfile,
       addresses: [
         ...editProfile.addresses,
-        { label: "Home", addressLine: "", isPrimary: editProfile.addresses.length === 0 }
+        {
+          label: "Home",
+          addressLine: "",
+          isPrimary: editProfile.addresses.length === 0
+        }
       ]
     });
   };
 
-  const updateAddress = (index: number, field: keyof Address, value: string | boolean) => {
+  const updateAddress = (
+    index: number,
+    field: keyof Address,
+    value: string | boolean
+  ) => {
     if (!editProfile) return;
+
     const updated = [...editProfile.addresses];
     updated[index] = { ...updated[index], [field]: value };
+
     setEditProfile({ ...editProfile, addresses: updated });
   };
 
   const setPrimaryAddress = (index: number) => {
     if (!editProfile) return;
+
     setEditProfile({
       ...editProfile,
-      addresses: editProfile.addresses.map((addr, i) => ({ ...addr, isPrimary: i === index }))
+      addresses: editProfile.addresses.map((addr, i) => ({
+        ...addr,
+        isPrimary: i === index
+      }))
     });
   };
 
   const removeAddress = (index: number) => {
     if (!editProfile) return;
+
     const updated = editProfile.addresses.filter((_, i) => i !== index);
-    if (!updated.some(a => a.isPrimary) && updated.length > 0) updated[0].isPrimary = true;
+
+    if (!updated.some(a => a.isPrimary) && updated.length > 0) {
+      updated[0].isPrimary = true;
+    }
+
     setEditProfile({ ...editProfile, addresses: updated });
   };
 
-  // Save profile
+  /* ========== SAVE PROFILE ========== */
   const handleSave = async () => {
     if (!editProfile) return;
+
     try {
       await updateProfile(editProfile);
       setProfile(editProfile);
@@ -110,10 +183,12 @@ const ProfileView: React.FC<ProfileViewProps> = ({ onProfileUpdate }) => {
     }
   };
 
+  /* ================= UI ================= */
+
   return (
     <div className="my-profile">
       <Row className="gy-4">
-        {/* Header: Image + Name + Edit/Cancel button */}
+        {/* Header */}
         <Col md={12}>
           <div className="d-flex align-items-center justify-content-between border-bottom pb-4">
             <div className="d-flex align-items-center gap-3">
@@ -124,39 +199,44 @@ const ProfileView: React.FC<ProfileViewProps> = ({ onProfileUpdate }) => {
                 className="rounded-circle"
                 alt="Profile"
               />
+
               {isEditing ? (
                 <Form.Control
                   size="sm"
-                  value={view.fullName}
-                  onChange={e => setEditProfile({ ...editProfile!, fullName: e.target.value })}
+                  value={view.customerName}
+                  onChange={e =>
+                    setEditProfile({
+                      ...editProfile!,
+                      customerName: e.target.value
+                    })
+                  }
                 />
               ) : (
-                <h5 className="mb-0">{view.fullName}</h5>
+                <h5 className="mb-0">{view.customerName}</h5>
               )}
             </div>
 
-            {/* Edit / Cancel button */}
-            <div>
-              {!isEditing ? (
-                <Button
-                  size="sm"
-                  variant="dark"
-                  onClick={() => {
-                    if (profile) setEditProfile({ ...profile, addresses: [...profile.addresses] });
-                    setIsEditing(true);
-                  }}
-                >
-                  <BsPencil /> Edit Profile
-                </Button>
-              ) : (
-                <Button size="sm" variant="secondary" onClick={() => setIsEditing(false)}>
-                  Cancel
-                </Button>
-              )}
-            </div>
+            {!isEditing ? (
+              <Button
+                size="sm"
+                variant="dark"
+                onClick={() => {
+                  setEditProfile({
+                    ...profile,
+                    addresses: [...profile.addresses]
+                  });
+                  setIsEditing(true);
+                }}
+              >
+                <BsPencil /> Edit Profile
+              </Button>
+            ) : (
+              <Button size="sm" variant="secondary" onClick={() => setIsEditing(false)}>
+                Cancel
+              </Button>
+            )}
           </div>
 
-          {/* Upload Image button (edit mode) */}
           {isEditing && (
             <div className="mt-2">
               <input
@@ -166,7 +246,11 @@ const ProfileView: React.FC<ProfileViewProps> = ({ onProfileUpdate }) => {
                 accept="image/*"
                 onChange={handleImageUpload}
               />
-              <Button size="sm" variant="dark" onClick={() => fileInputRef.current?.click()}>
+              <Button
+                size="sm"
+                variant="dark"
+                onClick={() => fileInputRef.current?.click()}
+              >
                 Upload Image
               </Button>
             </div>
@@ -179,32 +263,27 @@ const ProfileView: React.FC<ProfileViewProps> = ({ onProfileUpdate }) => {
           {isEditing ? (
             <Form.Control
               size="sm"
-              value={view.mobile}
-              onChange={e => setEditProfile({ ...editProfile!, mobile: e.target.value })}
+              value={view.mobileNumber}
+              onChange={e =>
+                setEditProfile({ ...editProfile!, mobileNumber: e.target.value })
+              }
             />
           ) : (
-            <p>{view.mobile}</p>
+            <p>{view.mobileNumber}</p>
           )}
         </Col>
 
         {/* Email */}
         <Col md={4}>
           <h6>Email Address</h6>
-          {isEditing ? (
-            <Form.Control
-              size="sm"
-              value={view.email}
-              onChange={e => setEditProfile({ ...editProfile!, email: e.target.value })}
-            />
-          ) : (
-            <p>{view.email}</p>
-          )}
+          <p>{view.customerEmail}</p>
         </Col>
 
         {/* Addresses */}
         <Col md={12}>
           <h6>Delivery Addresses</h6>
-          {view.addresses.map((addr, index) => (
+
+          {(view.addresses ?? []).map((addr, index) => (
             <div key={index} className="border rounded p-3 mb-3">
               <strong className="d-flex align-items-center gap-2">
                 {isEditing ? (
@@ -216,7 +295,10 @@ const ProfileView: React.FC<ProfileViewProps> = ({ onProfileUpdate }) => {
                 ) : (
                   addr.label
                 )}
-                {addr.isPrimary && <span className="badge bg-success">Primary</span>}
+
+                {addr.isPrimary && (
+                  <span className="badge bg-success">Primary</span>
+                )}
               </strong>
 
               {isEditing ? (
@@ -225,7 +307,9 @@ const ProfileView: React.FC<ProfileViewProps> = ({ onProfileUpdate }) => {
                   rows={2}
                   className="mt-2"
                   value={addr.addressLine}
-                  onChange={e => updateAddress(index, "addressLine", e.target.value)}
+                  onChange={e =>
+                    updateAddress(index, "addressLine", e.target.value)
+                  }
                 />
               ) : (
                 <p className="mb-0 mt-1">{addr.addressLine}</p>
@@ -258,7 +342,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ onProfileUpdate }) => {
           )}
         </Col>
 
-        {/* Save Button */}
+        {/* Save */}
         {isEditing && (
           <Col md={12}>
             <Button variant="dark" onClick={handleSave}>

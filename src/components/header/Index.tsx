@@ -8,16 +8,35 @@ import UserImg from "@images/avatar.jpg";
 import MenuRenderer from "../MenuRenderer";
 import { getMenu } from "../../api/menuService";
 import type { MenuItem } from "../../api/menu";
+import { isLoggedIn, logout } from "../../utils/auth";
+import { useNavigate } from "react-router-dom";
+import { useCart } from "../../utils/CartContext";
 
 const Header: React.FC = () => {
   const [menus, setMenus] = useState<MenuItem[]>([]);
   const [showMenu, setShowMenu] = useState(false);
   const [isSticky, setIsSticky] = useState(false);
+  const navigate = useNavigate();
+  const [loggedIn, setLoggedIn] = useState(isLoggedIn());
+  const { cartCount, refreshCart } = useCart();
 
   // Fetch menu from API
   useEffect(() => {
     getMenu().then(setMenus);
   }, []);
+
+  useEffect(() => {
+  const syncAuth = () => {
+    setLoggedIn(isLoggedIn());
+    refreshCart(); // 🔥 THIS IS THE KEY
+  };
+
+  // initial load
+  refreshCart();
+
+  window.addEventListener("authChanged", syncAuth);
+  return () => window.removeEventListener("authChanged", syncAuth);
+}, [refreshCart]);
 
   // Sticky header
   useEffect(() => {
@@ -43,8 +62,11 @@ const Header: React.FC = () => {
             <Nav className="align-items-center gap-2">
               <MenuRenderer items={menus} />
 
-              <Nav.Link as={Link} to="/cart">
+              <Nav.Link as={Link} to="/cart" className="cart-link">
                 <BsCart4 />
+                {cartCount > 0 && (
+                  <span className="cart-badge">{cartCount}</span>
+                )}
               </Nav.Link>
 
               <Nav.Link as={Link} to="/wishlist">
@@ -57,11 +79,33 @@ const Header: React.FC = () => {
                         <img src={UserImg} alt="User" />
                     </div>
                 } className="profile-dropdown" id="profile-dropdown" align="end" >
-                <NavDropdown.Item as={Link} to="/my-profile">
+                <NavDropdown.Item
+                  onClick={() => {
+                    // 🔥 ALWAYS check fresh
+                    if (!loggedIn) {
+                        window.dispatchEvent(new Event("openLoginModal"));
+                        return;
+                    }
+
+                    navigate("/my-profile");
+                  }}
+                >
                   My Profile
                 </NavDropdown.Item>
                 <NavDropdown.Divider />
-                <NavDropdown.Item>Logout</NavDropdown.Item>
+                {loggedIn && (
+  <>
+                    <NavDropdown.Divider />
+                    <NavDropdown.Item
+                      onClick={() => {
+                        logout();
+                        navigate("/");
+                      }}
+                    >
+                      Logout
+                    </NavDropdown.Item>
+                  </>
+                )}
               </NavDropdown>
             </Nav>
           </Navbar.Collapse>

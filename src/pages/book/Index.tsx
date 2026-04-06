@@ -27,37 +27,71 @@ const Books: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [page] = useState(1);
 
-  const menuType = location.pathname.startsWith("/genre")
-    ? "genre"
-    : location.pathname.startsWith("/format")
-    ? "format"
-    : "state";
+  const isGenre = location.pathname.startsWith("/genre/");
+  const isFormat = location.pathname.startsWith("/format/");
+  const isState = location.pathname.startsWith("/state/") && !!slug;
+
+  // ✅ hide sidebar ONLY when a state is selected
+  const hideStateFilter = isState;
 
   useEffect(() => {
-    loadBooks();
-  }, [slug, page]);
-
-  const loadBooks = async () => {
+    setBooks([]);
     setLoading(true);
+    loadBooks();
+  }, [slug, page, location.pathname]);
 
-    const params: any = {
-      page,
-      pageSize: 12
-    };
+const loadBooks = async () => {
+  const params: any = { page, pageSize: 12 };
 
-    if (menuType === "genre") params.categorySlug = slug;
-    if (menuType === "format") params.formatSlug = slug;
-    if (menuType === "state") params.stateSlug = slug;
+  if (isGenre && slug) params.categorySlug = slug;
+  if (isFormat && slug) params.formatSlug = slug;
+  if (isState && slug) params.stateSlug = slug;
 
-    try {
-      const res = await getBooks(params);
+  try {
+    const res = await getBooks(params);
 
-      // ✅ THIS IS THE FIX
-      setBooks(res);
-    } finally {
-      setLoading(false);
-    }
-  };
+    // 🔒 GLOBAL DUPLICATE GUARD
+    const uniqueBooks = Array.from(
+      new Map(res.map((b: Book) => [b.id, b])).values()
+    );
+
+    setBooks(uniqueBooks);
+  } finally {
+    setLoading(false);
+  }
+};
+
+const isAssemblyBooks = location.pathname.includes("assembly-books");
+const isParliamentBooks = location.pathname.includes("constituency-books");
+
+const formatSlug = (slug: string) =>
+  slug
+    .replace(/-/g, " ")
+    .replace(/\b\w/g, char => char.toUpperCase());
+
+const getHeading = () => {
+  if (isState && slug) {
+    return `${formatSlug(slug)} District Books`;
+  }
+
+  if (isAssemblyBooks) {
+    return "Assembly Books";
+  }
+
+  if (isParliamentBooks) {
+    return "Constituency Books";
+  }
+
+  if (isGenre && slug) {
+    return `${formatSlug(slug)} Books`;
+  }
+
+  if (isFormat && slug) {
+    return `${formatSlug(slug)} Books`;
+  }
+
+  return "District Books";
+};
 
   return (
     <>
@@ -66,13 +100,16 @@ const Books: React.FC = () => {
       <section className="common-section popular-authors-section category-slider">
         <Container>
           <Row>
-            <Col md={3}>
-              <StatesFilter />
-            </Col>
+            {/* ✅ Show sidebar only if NOT state selected */}
+            {!hideStateFilter && (
+              <Col md={3}>
+                <StatesFilter />
+              </Col>
+            )}
 
-            <Col md={9}>
+            <Col md={hideStateFilter ? 12 : 9}>
               <div className="main-title flex-wrap gap-3 pt-4">
-                <h2>District Books</h2>
+                <h2>{getHeading()}</h2>
                 <SearchBar />
               </div>
 
@@ -81,7 +118,7 @@ const Books: React.FC = () => {
               ) : (
                 <Row className="gy-4">
                   {books.map(book => (
-                    <Col md={3} sm={4} xs={6} key={book.id}>
+                    <Col xl={3} lg={4} md={6} sm={6} xs={12} key={book.id}>
                       <BookCard book={book} />
                     </Col>
                   ))}

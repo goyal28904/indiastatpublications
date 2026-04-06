@@ -20,6 +20,7 @@ import SearchBar from "../../components/search/Index";
 import StatesFilter from "../../components/statesSidebar/Index";
 
 const DistrictBooks: React.FC = () => {
+  console.log('This is district page.');
   return (
     <>
      <InnerBanner />

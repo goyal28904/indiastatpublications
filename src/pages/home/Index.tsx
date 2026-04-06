@@ -2,8 +2,8 @@ import React, { useEffect, useState } from "react";
 import { Accordion, Col, Container, Row } from "react-bootstrap";
 import HeroSection from "../../components/HeroSlider/Index";
 import BookCard from "../../components/cards/BookCard";
-import { Swiper, SwiperSlide } from "swiper/react";
-import { Autoplay, Navigation, Pagination } from "swiper/modules";
+import { Swiper } from "swiper/react";
+import { Autoplay, Navigation } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
@@ -17,6 +17,11 @@ const Home: React.FC = () => {
   const [recommended, setRecommended] = useState<Book[]>([]);
   const [freeBooks, setFreeBooks] = useState<Book[]>([]);
   const [faqs, setFaqs] = useState<FaqDto[]>([]);
+
+  const handleCartUpdate = () => {
+    // later you can refresh cart count / header
+    console.log("Cart updated");
+  };
 
   useEffect(() => {
     HomeService.getPopularAuthors().then(setPopularAuthors);
@@ -38,23 +43,22 @@ const Home: React.FC = () => {
 
           <Swiper
             slidesPerView={1}
-            spaceBetween={20}
+            spaceBetween={10}
             navigation
-            pagination={{ clickable: true }}
             autoplay={{ delay: 2500 }}
             loop
             breakpoints={{
-              0: { slidesPerView: 1.3 },
+              0: { slidesPerView: 1.6 },
               480: { slidesPerView: 2.2 },
               767: { slidesPerView: 3 },
               1199: { slidesPerView: 4 },
             }}
-            modules={[Autoplay, Navigation, Pagination]}
+            modules={[Autoplay, Navigation]}
           >
             {popularAuthors.map(book => (
-              <SwiperSlide key={book.id}>
-                <BookCard book={book} />
-              </SwiperSlide>
+              <Col lg={4} md={6} key={book.id}>
+                <BookCard book={book} onAddToCart={handleCartUpdate} />
+              </Col>
             ))}
           </Swiper>
         </Container>
@@ -70,7 +74,7 @@ const Home: React.FC = () => {
           <Row className="gy-4">
             {recommended.map(book => (
               <Col lg={4} md={6} key={book.id}>
-                <BookCard book={book} />
+                <BookCard book={book} onAddToCart={handleCartUpdate} />
               </Col>
             ))}
           </Row>
@@ -99,9 +103,9 @@ const Home: React.FC = () => {
             modules={[Autoplay, Navigation]}
           >
             {freeBooks.map(book => (
-              <SwiperSlide key={book.id}>
-                <BookCard book={book} />
-              </SwiperSlide>
+              <Col lg={4} md={6} key={book.id}>
+                <BookCard book={book} onAddToCart={handleCartUpdate} />
+              </Col>
             ))}
           </Swiper>
         </Container>

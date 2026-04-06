@@ -12,10 +12,10 @@ import WishlistPage from './pages/wishlist/Index';
 import AboutUs from './pages/aboutUs/Index';
 // import SocioEconomic from './pages/socioEconomic/Index';
 // import ElectoralBooks from './pages/electoralBooks/Index';
-import AssemblyBooks from './pages/assemblyBooks/Index';
-import ConstituencyBooks from './pages/constituencyBooks/Index';
-import DistrictBooks from './pages/districtBooks/Index';
-import AndhraPradesh from './pages/andhraPradesh/Index';
+// import AssemblyBooks from './pages/assemblyBooks/Index';
+// import ConstituencyBooks from './pages/constituencyBooks/Index';
+// import DistrictBooks from './pages/districtBooks/Index';
+// import AndhraPradesh from './pages/andhraPradesh/Index';
 import ContactUs from './pages/contactUs/Index';
 import BulkOrders from './pages/bulkOrders/Index';
 import LibraryLicensing from './pages/libraryLicensing/Index';
@@ -50,6 +50,10 @@ import Videos from "./pages/Videos/Index.tsx";
 import CategoryPage from "./pages/category/Index.tsx";
 import Books from "./pages/book/Index.tsx";
 
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+import PrivateRoute from "./components/PrivateRoute.tsx";
+
 const CategoryWrapper = () => {
   const { categoryurl } = useParams();
   return <CategoryPage categoryurl={categoryurl!} />;
@@ -60,6 +64,12 @@ function App() {
     <Router basename="/indiastatpublications">
       <ScrollToTop />
       <MainLayout>
+         <ToastContainer
+          position="top-right"
+          autoClose={3000}
+          pauseOnHover
+        />
+        
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/list" element={<List />} />
@@ -72,10 +82,14 @@ function App() {
           {/* <Route path="/socio-economic" element={<SocioEconomic />} />
           <Route path="/electoral-books" element={<ElectoralBooks />} /> */}
 
-          <Route path="/assembly-books" element={<AssemblyBooks />} />
+          {/* <Route path="/assembly-books" element={<AssemblyBooks />} />
           <Route path="/constituency-books" element={<ConstituencyBooks />} />
-          <Route path="/district-books" element={<DistrictBooks />} />
-          <Route path="/andhra-pradesh" element={<AndhraPradesh />} />
+          <Route path="/district-books" element={<DistrictBooks />} /> */}
+          {/* <Route path="/andhra-pradesh" element={<AndhraPradesh />} /> */}
+
+          <Route path="/assembly-books" element={<Books />} />
+          <Route path="/constituency-books" element={<Books />} />
+          <Route path="/district-books" element={<Books />} />
 
           <Route path="/contact-us" element={<ContactUs />} />
           <Route path="/bulk-orders" element={<BulkOrders />} />
@@ -106,7 +120,14 @@ function App() {
           <Route path="/web-based-eflipbooks" element={<WebBasedEflipbooks  />} />
 
 
-          <Route path="/my-profile" element={<MyProfile />} />
+          <Route
+            path="/my-profile"
+            element={
+              <PrivateRoute>
+                <MyProfile />
+              </PrivateRoute>
+            }
+          />
 
           <Route path="/page/:slug" element={<CmsPageWrapper />} />
           <Route path="/videos/:videourl" element={<Videos />} />
@@ -114,7 +135,7 @@ function App() {
             path="/categories/:categoryurl"
             element={<CategoryWrapper />}
           />
-          
+                    
           <Route path="/genre/:slug" element={<Books />} />
           <Route path="/format/:slug" element={<Books />} />
           <Route path="/state/:slug" element={<Books />} />

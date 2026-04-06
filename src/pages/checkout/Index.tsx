@@ -5,6 +5,7 @@ import InnerBanner from "../../components/innerBanner/Index";
 import { UserOutlined } from "@ant-design/icons";
 import { Link, useNavigate } from "react-router-dom";
 import { BiRupee } from "react-icons/bi";
+import { useForm } from "react-hook-form";
 
 import apiClient from "../../api/apiClient";
 import { getCartApi } from "../../api/cartService";
@@ -14,6 +15,26 @@ import CardIcon1 from "@images/card-icons/img-1.png";
 import CardIcon2 from "@images/card-icons/img-2.png";
 import CardIcon3 from "@images/card-icons/img-3.png";
 import CardIcon4 from "@images/card-icons/img-4.png";
+
+interface CheckoutFormData {
+  firstName: string;
+  lastName: string;
+  email: string;
+  mobile: string;
+  country: string;
+  city: string;
+  street: string;
+  state: string;
+  postalCode: string;
+  note?: string;
+}
+
+interface Country {
+  countryId: number;
+  countryName: string;
+  countryCodeAlpha2: string;
+  phoneCountryCode: string;
+}
 
 interface CartItem {
   id?: number;
@@ -26,21 +47,52 @@ interface CartItem {
 
 const Checkout: React.FC = () => {
   const [paymentMethod, setPaymentMethod] = useState("card");
+  const [countries, setCountries] = useState<Country[]>([]);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const navigate = useNavigate();
+  const [isLoggedIn, setIsLoggedIn] = useState(
+    !!localStorage.getItem("token")
+  );
+  const [resumeCheckout, setResumeCheckout] = useState(false);
+  const [processing, setProcessing] = useState(false); // ✅ NEW
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<CheckoutFormData>();
 
-  const isLoggedIn = !!localStorage.getItem("token");
-
+  const loadCountries = async () => {
+    try {
+      const res = await apiClient.get("/countries");
+      setCountries(res.data || []);
+    } catch (err) {
+      console.error("Failed to load countries", err);
+    }
+  };
   // -----------------------------
   // LOAD CART
   // -----------------------------
+  const mergeCartItems = (items: CartItem[]) => {
+    const map = new Map<number, CartItem>();
+
+    items.forEach(item => {
+      if (map.has(item.book_id)) {
+        map.get(item.book_id)!.quantity += item.quantity;
+      } else {
+        map.set(item.book_id, { ...item });
+      }
+    });
+
+    return Array.from(map.values());
+  };
+
   const loadCart = async () => {
     try {
       if (isLoggedIn) {
         const res = await getCartApi();
-        setCartItems(res.data || []);
+        setCartItems(mergeCartItems(res.data || []));
       } else {
-        setCartItems(getGuestCart());
+        setCartItems(mergeCartItems(getGuestCart()));
       }
     } catch (err) {
       console.error("Failed to load cart", err);
@@ -48,12 +100,31 @@ const Checkout: React.FC = () => {
     }
   };
 
+  /* ===============================
+     INITIAL LOAD + LOGIN LISTENER
+    =============================== */
   useEffect(() => {
+    loadCountries();
     loadCart();
-    const onLogin = () => loadCart();
+
+    const onLogin = () => {
+      setIsLoggedIn(true);
+      loadCart();
+    };
+
     window.addEventListener("userLoggedIn", onLogin);
     return () => window.removeEventListener("userLoggedIn", onLogin);
-  }, [isLoggedIn]);
+  }, []);
+
+  /* ===============================
+     PREVENT DUPLICATE CHECKOUT
+  =============================== */
+  useEffect(() => {
+    const lastOrderId = sessionStorage.getItem("last_order_id");
+    if (lastOrderId) {
+      navigate(`/order-success/${lastOrderId}`);
+    }
+  }, []);
 
   // -----------------------------
   // TOTALS
@@ -67,22 +138,44 @@ const Checkout: React.FC = () => {
 
   // -----------------------------
   // CHECKOUT
-  // -----------------------------
-  const handleCheckout = async () => {
+  // -----------------------------  
+  const handleCheckout = async (formData?: CheckoutFormData) => {
+    if (processing) return; 
+
     if (!cartItems.length) {
       alert("Cart is empty");
       return;
     }
 
     if (!isLoggedIn) {
+      setResumeCheckout(true); // ✅ remember intent
       window.dispatchEvent(new Event("openLoginModal"));
       return;
     }
 
     try {
+      setProcessing(true);
+
       const payload = {
-        user_id: Number(localStorage.getItem("user_id")),
         total_amount: total,
+        payment_method: paymentMethod,
+
+        customer: {
+          first_name: formData?.firstName,
+          last_name: formData?.lastName,
+          email: formData?.email,
+          mobile: formData?.mobile,
+        },
+
+        address: {
+          country_id: formData?.country,
+          city: formData?.city,
+          street: formData?.street,
+          state: formData?.state,
+          postal_code: formData?.postalCode,
+          note: formData?.note,
+        },
+
         items: cartItems.map(i => ({
           book_id: i.book_id,
           quantity: i.quantity,
@@ -91,12 +184,39 @@ const Checkout: React.FC = () => {
       };
 
       const res = await apiClient.post("/checkouts", payload);
-      navigate(`/order-success/${res.data.order_id}`);
+
+      const orderId = res.data.order_id;
+
+      /* ===============================
+         CLEAR CART (IMPORTANT)
+         =============================== */
+      if (!isLoggedIn) {        
+        localStorage.removeItem("guest_cart");
+      }
+
+      /* ===============================
+         ANTI-DUPLICATE GUARD
+         =============================== */
+      sessionStorage.setItem("last_order_id", orderId.toString());
+
+      navigate(`/order-success/${orderId}`);
     } catch (err) {
       console.error(err);
       alert("Checkout failed");
+    } finally {
+      setProcessing(false);
     }
   };
+
+  /* ===============================
+     AUTO-RESUME AFTER LOGIN
+     =============================== */
+  useEffect(() => {
+  if (isLoggedIn && resumeCheckout) {
+    setResumeCheckout(false);
+    handleCheckout();
+  }
+}, [isLoggedIn, resumeCheckout]);
 
   return (
     <>
@@ -130,12 +250,22 @@ const Checkout: React.FC = () => {
               <div className="checkout-info-section">
                 <h4>Information</h4>
 
-                <Form>
+                <Form onSubmit={handleSubmit(handleCheckout)}>
                   <Row className="gy-4 mb-4">
                     <Col md={6}>
                       <Form.Group>
                         <Form.Label>First Name</Form.Label>
-                        <Form.Control placeholder="First Name" />
+                        <Form.Control
+                            placeholder="First Name"
+                            {...register("firstName", {
+                              required: "First name is required",
+                              minLength: { value: 2, message: "Minimum 2 characters" }
+                            })}
+                            isInvalid={!!errors.firstName}
+                          />
+                          <Form.Control.Feedback type="invalid">
+                            {errors.firstName?.message}
+                          </Form.Control.Feedback>
                       </Form.Group>
                     </Col>
                     <Col md={6}>
@@ -147,25 +277,59 @@ const Checkout: React.FC = () => {
                     <Col md={6}>
                       <Form.Group>
                         <Form.Label>Email Address</Form.Label>
-                        <Form.Control type="email" placeholder="Email Address" />
+                        <Form.Control
+                              type="email"
+                              placeholder="Email Address"
+                              {...register("email", {
+                                required: "Email is required",
+                                pattern: {
+                                  value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                                  message: "Invalid email address"
+                                }
+                              })}
+                              isInvalid={!!errors.email}
+                            />
+                            <Form.Control.Feedback type="invalid">
+                              {errors.email?.message}
+                            </Form.Control.Feedback>
                       </Form.Group>
                     </Col>
                     <Col md={6}>
                       <Form.Group>
                         <Form.Label>Mobile Number</Form.Label>
-                        <Form.Control placeholder="Mobile Number" />
+                        <Form.Control
+                              placeholder="Mobile Number"
+                              {...register("mobile", {
+                                required: "Mobile number is required",
+                                pattern: {
+                                  value: /^[6-9]\d{9}$/,
+                                  message: "Enter valid 10-digit mobile number"
+                                }
+                              })}
+                              isInvalid={!!errors.mobile}
+                            />
+                            <Form.Control.Feedback type="invalid">
+                              {errors.mobile?.message}
+                            </Form.Control.Feedback>
                       </Form.Group>
                     </Col>
                     <Col md={12}>
                       <Form.Group>
                         <Form.Label>Choose Country</Form.Label>
-                        <Form.Select>
-                          <option>Choose Country</option>
-                          <option>India</option>
-                          <option>United States</option>
-                          <option>Australia</option>
-                          <option>Canada</option>
-                        </Form.Select>
+                        <Form.Select
+                            {...register("country", { required: "Country is required" })}
+                            isInvalid={!!errors.country}
+                          >
+                            <option value="">Choose Country</option>
+                            {countries.map(country => (
+                              <option key={country.countryId} value={country.countryId}>
+                                {country.countryName}
+                              </option>
+                            ))}
+                          </Form.Select>
+                        <Form.Control.Feedback type="invalid">
+                          {errors.country?.message}
+                        </Form.Control.Feedback>
                       </Form.Group>
                     </Col>
                     <Col md={6}>
@@ -198,12 +362,10 @@ const Checkout: React.FC = () => {
                         <Form.Control as="textarea" rows={4} placeholder="Write Note..." />
                       </Form.Group>
                     </Col>
-                  </Row>
-                </Form>
+                  </Row>                
 
                 <h4>Choose Payment Option</h4>
-                <div className="payment-options-section">
-                    <Form className="form-payment">
+                <div className="payment-options-section">                   
                         {/* CARD */}
                         <div className={`payment-item credit-card ${paymentMethod === "card" ? "active" : ""}`}>
                           <Form.Check
@@ -269,10 +431,16 @@ const Checkout: React.FC = () => {
                         </div>
 
                         <div className="w-100">                      
-                            <Button className="w-100 py-3" variant="primary" onClick={handleCheckout}>Pay Now</Button>
-                        </div>                  
-                      </Form>
-                </div>                
+                            <Button
+                              type="submit"
+                              className="w-100 py-3 mt-3"
+                              disabled={processing}
+                            >
+                              {processing ? "Processing..." : "Pay Now"}
+                            </Button>
+                        </div>                                        
+                </div>   
+                </Form>             
               </div>
             </Col>
 
@@ -283,7 +451,7 @@ const Checkout: React.FC = () => {
                 <Card.Body>
                   <div className="items-list">
                     {cartItems.map(item => (
-                      <div key={item.book_id} className="single-item">
+                      <div key={`${item.book_id}-${item.quantity}`} className="single-item">
                         <Link to={`/books/${item.book_id}`} className="item-img">
                           <img src={item.coverImage} alt={item.title} />
                         </Link>

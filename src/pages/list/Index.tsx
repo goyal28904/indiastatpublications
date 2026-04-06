@@ -20,6 +20,7 @@ import 'swiper/css/pagination';
 import SearchBar from "../../components/search/Index";
 
 const ProductsList: React.FC = () => {
+  console.log('--This is list page');
   return (
     <>
      <InnerBanner />

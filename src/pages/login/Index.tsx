@@ -37,20 +37,25 @@ const Login: React.FC<LoginModalProps> = ({ show, handleClose, handleOpen, }) =>
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);    
+    setLoading(true);
 
     try {
       const response = await login({ email, password });
-      console.log("Login response:", response.data);
 
-      // Save token if backend sends it
-      localStorage.setItem("token", response.data.accessToken);
+      // ✅ SAVE TOKEN
+      localStorage.setItem("token", response.data.data.accessToken);
 
-      handleClose(); // close modal
+      // ✅ SAVE USER ID (THIS WAS MISSING)
+      localStorage.setItem("user_id", response.data.data.id.toString());
+
+      // ✅ NOTIFY APP
+      window.dispatchEvent(new Event("userLoggedIn"));
+
+      handleClose();
       alert("Login successful");
     } catch (err: any) {
-      console.error("Login error:", err.response || err);
-      // setError(err.response?.data?.message || "Login failed");
+      console.error("Login error:", err);
+      alert("Login failed");
     } finally {
       setLoading(false);
     }

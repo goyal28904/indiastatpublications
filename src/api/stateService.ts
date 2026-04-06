@@ -4,6 +4,7 @@ export interface StateItem {
   id: number;
   name: string;
   slug: string;
+  stateMap:string;
   bookCount: number;
 }
 

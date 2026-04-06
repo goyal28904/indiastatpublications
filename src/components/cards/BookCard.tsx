@@ -1,9 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 import { Button } from "react-bootstrap";
 import { HeartOutlined, HeartFilled, StarFilled } from "@ant-design/icons";
-import { Link } from "react-router-dom";
-import { BiRupee } from 'react-icons/bi';
+import { Link, useNavigate } from "react-router-dom";
+import { BiRupee } from "react-icons/bi";
 
+import { toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+
+import { isLoggedIn } from "../../utils/auth";
 import { addToCartApi } from "../../api/cartService";
 import { addGuestCart } from "../../api/guestCartService";
 import {
@@ -12,81 +16,122 @@ import {
   removeWishlistApi,
 } from "../../api/wishlistService";
 
+interface Book {
+  id: number;
+  title: string;
+  slug: string;
+  author: string;
+  price: number;
+  salePrice: number;
+  coverImage: string;
+  rating: number;
+}
+
 interface Props {
-  book: {
-    id: number;
-    title: string;
-    slug: string;
-    author: string;
-    price: number;
-    salePrice: number;
-    coverImage: string;
-    rating: number;
-    wishlistId?: number;
-  };
-  onAddToCart?: () => void; // <-- new prop
+  book: Book;
+  onAddToCart?: () => void;
 }
 
 const BookCard: React.FC<Props> = ({ book, onAddToCart }) => {
   const [isFav, setIsFav] = useState(false);
-  const isLoggedIn = !!localStorage.getItem("token");
-  console.log('--Login Status--',isLoggedIn);
+  const [adding, setAdding] = useState(false);
+  const navigate = useNavigate();
+
+  /* 🔐 CHECK WISHLIST */
   useEffect(() => {
-    if (isLoggedIn) {
-      wishlistExistsApi(book.id).then(res => setIsFav(res.data === true));
-    }
+    if (!isLoggedIn()) return;
+
+    wishlistExistsApi(book.id)
+      .then(res => setIsFav(res.data === true))
+      .catch(() => setIsFav(false));
   }, [book.id]);
 
-  const toggleWishlist = async () => {
-    if (!isLoggedIn) {
-      alert("Please login to use wishlist");
+  /* ❤️ TOGGLE WISHLIST */
+  const toggleWishlist = async (
+    e: React.MouseEvent<HTMLButtonElement>
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (!isLoggedIn()) {
+      toast.info("Please login to use wishlist ❤️");
+      navigate("/login");
       return;
     }
 
-    if (isFav) {
-      if (book.wishlistId) await removeWishlistApi(book.wishlistId);
-      setIsFav(false);
-    } else {
-      await addWishlistApi(book.id);
-      setIsFav(true);
+    try {
+      if (isFav) {
+        await removeWishlistApi(book.id);
+        setIsFav(false);
+        toast.success("Removed from wishlist");
+      } else {
+        await addWishlistApi(book.id);
+        setIsFav(true);
+        toast.success("Added to wishlist ❤️");
+      }
+    } catch {
+      toast.error("Wishlist update failed");
     }
   };
 
-  const handleAddToCart = async () => {
+  /* 🛒 ADD TO CART */
+  const handleAddToCart = async (
+    e: React.MouseEvent<HTMLButtonElement>
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (adding) return;
+    setAdding(true);
+
     try {
-      if (isLoggedIn) {
-        await addToCartApi(book.id);
+      if (!isLoggedIn()) {
+        addGuestCart({
+          book_id: book.id,
+          title: book.title,
+          coverImage: book.coverImage,
+          price: book.salePrice,
+        });
+        toast.success("Added to cart 🛒");
       } else {
-        // Omit quantity here is correct for your GuestCartItem type
-        addGuestCart({ book_id: book.id, title: book.title, coverImage: book.coverImage, price: book.salePrice });
+        await addToCartApi(book.id);
+        toast.success("Book added to cart 🛒");
       }
-      alert("Added to cart");
 
-      // Call the callback to refresh cart page
-      if (onAddToCart) onAddToCart();
-
-    } catch (err) {
-      console.error(err);
+      onAddToCart?.();
+      window.dispatchEvent(new Event("cart-updated"));
+    } catch {
+      toast.error("Add to cart failed");
+    } finally {
+      setAdding(false);
     }
   };
 
   return (
     <div className="item-card">
+      {/* IMAGE */}
       <div className="item-img">
         <Link to={`/books/${book.slug}`}>
           <img src={book.coverImage} alt={book.title} />
         </Link>
 
-        <Button className="favourite-icon" onClick={toggleWishlist}>
+        <Button
+          type="button"
+          className="favourite-icon"
+          onClick={toggleWishlist}
+        >
           {isFav ? <HeartFilled /> : <HeartOutlined />}
         </Button>
       </div>
 
+      {/* CONTENT */}
       <div className="item-content">
-        <ul className="total-rating">
+        <ul className="total-rating d-none">
           {[...Array(5)].map((_, i) => (
             <li key={i}>
-              <StarFilled className={i < Math.round(book.rating) ? "active" : ""} />
+              <StarFilled
+                className={i < Math.round(book.rating) ? "active" : ""}
+              />
             </li>
           ))}
         </ul>
@@ -98,14 +143,18 @@ const BookCard: React.FC<Props> = ({ book, onAddToCart }) => {
         <h6>Author: {book.author}</h6>
 
         <div className="item-price">
-          <BiRupee /> {book.salePrice}
+          <BiRupee />{book.salePrice}
           <span className="discounted-price">
-            <BiRupee /> {book.price}
+            <BiRupee />{book.price}
           </span>
         </div>
 
-        <Button className="btn btn-primary rounded" onClick={handleAddToCart}>
-          Add To Cart
+        <Button
+          className="btn btn-primary rounded"
+          disabled={adding}
+          onClick={handleAddToCart}
+        >
+          {adding ? "Adding..." : "Add To Cart"}
         </Button>
       </div>
     </div>

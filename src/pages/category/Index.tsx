@@ -131,9 +131,12 @@ const CategoryPage: React.FC<CategoryProps> = ({ categoryurl }) => {
                             </Link>
                             <p>{sub.category_Description}</p>
                             <Link
-                              to={`/${sub.slugType}/${sub.slug}`}
-                              className="btn btn-primary rounded d-inline-block"
-                            >
+                              to={
+                                sub.slugType
+                                  ? `/${sub.slugType}/${sub.slug}`
+                                  : `/${sub.slug}`
+                              }
+                              className="btn btn-primary rounded d-inline-block">
                               Explore More
                             </Link>
                           </div>

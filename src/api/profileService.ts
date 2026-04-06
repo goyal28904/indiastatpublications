@@ -5,18 +5,18 @@ import apiClient from "./apiClient";
    =============================== */
 
 export const getProfile = async () => {
-   return apiClient.get("/userprofiles");
+   return apiClient.get("/customers");
 };
 
 export const updateProfile = async (data: any) => {
-  return apiClient.post("/userprofiles/update-profile", data);
+  return apiClient.post("/customers/customer-update-profile", data);
 };
 
 export const uploadProfileImage = async (file: File) => {
   const formData = new FormData();
   formData.append("file", file);
 
-  return apiClient.post("/userprofiles/upload-image", formData, {
+  return apiClient.post("/customers/customer-upload-image", formData, {
     headers: {
       "Content-Type": "multipart/form-data",
     },
@@ -28,5 +28,5 @@ export const changePassword = async (data: {
   newPassword: string;
   confirmPassword: string;
 }) => {
-  return apiClient.post("/userprofiles/change-password", data);
+  return apiClient.post("/customers/customer-change-password", data);
 };

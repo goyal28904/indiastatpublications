@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import Accordion from "react-bootstrap/Accordion";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { getStates } from "../../api/stateService";
 import type { StateItem } from "../../api/stateService";
-import StateIcon from '@images/states-icons/andhra-pradesh.png';
 
 const StatesFilter: React.FC = () => {
+  const { slug } = useParams<{ slug: string }>();
   const [states, setStates] = useState<StateItem[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -24,19 +24,31 @@ const StatesFilter: React.FC = () => {
           <Accordion.Header>Electoral Books</Accordion.Header>
           <Accordion.Body>
             <ul className="states-list">
-              {states.map(state => (
-                <li key={state.id}>
-                  <Link to={`/state/${state.slug}`}>
-                    <div className="name-with-icon">
-                      <span className="icon">
-                        <img src={StateIcon} alt={state.name} />
-                      </span>
-                      {state.name}
-                    </div>
-                    <span className="count">{state.bookCount}</span>
-                  </Link>
-                </li>
-              ))}
+              {states.map(state => {
+                const isActive = state.slug === slug;
+
+                return (
+                  <li
+                    key={state.id}
+                    className={isActive ? "active" : ""}
+                  >
+                    <Link to={`/state/${state.slug}`}>
+                      <div className="name-with-icon">
+                        <span className="icon">
+                          <img
+                            src={state.stateMap}
+                            alt={state.name}
+                            width={26}
+                            height={26}
+                          />
+                        </span>
+                        {state.name}
+                      </div>
+                      <span className="count">{state.bookCount}</span>
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           </Accordion.Body>
         </Accordion.Item>
